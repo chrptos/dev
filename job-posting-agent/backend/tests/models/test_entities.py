@@ -1,7 +1,7 @@
 import pytest
 
-from job_posting_agent.domain.errors import InvalidInput, Unauthenticated
-from job_posting_agent.domain.models import TEAM_OWNER, ensure_user, normalize_perspective
+from job_posting_agent.models.entities import TEAM_OWNER, ensure_user, normalize_perspective
+from job_posting_agent.models.errors import InvalidInput, Unauthenticated
 
 
 @pytest.mark.parametrize("user", ["", TEAM_OWNER])

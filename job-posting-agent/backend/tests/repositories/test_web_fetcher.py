@@ -3,9 +3,9 @@
 import httpx
 import pytest
 
-from job_posting_agent.domain.errors import FetchFailed
-from job_posting_agent.infrastructure import web_fetcher
-from job_posting_agent.infrastructure.web_fetcher import (
+from job_posting_agent.models.errors import FetchFailed
+from job_posting_agent.repositories import web_fetcher
+from job_posting_agent.repositories.web_fetcher import (
     SafeWebPageFetcher,
     html_to_text,
     validate_url,

@@ -1,4 +1,4 @@
-"""SQL のリポジトリ。application/interfaces.py のインターフェースを実装する。
+"""SQL のリポジトリ。services/interfaces.py のインターフェースを実装する。
 
 どのメソッドも持ち主（owner）で絞り込む。決まりごと（上限など）はサービスが決めて渡す。
 """
@@ -8,7 +8,7 @@ import uuid
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from ..domain.models import (
+from ..models.entities import (
     TEAM_OWNER,
     JobPosting,
     JobSummary,

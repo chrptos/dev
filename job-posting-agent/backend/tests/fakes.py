@@ -1,11 +1,10 @@
-"""application/interfaces.py の偽物。サービスの単体テストで、DB や ADK の代わりに使う。"""
+"""services/interfaces.py の偽物。サービスの単体テストで、DB や ADK の代わりに使う。"""
 
 import itertools
 from collections.abc import AsyncIterator, Iterable
 from dataclasses import dataclass, field, replace
 
-from job_posting_agent.domain.errors import FetchFailed
-from job_posting_agent.domain.models import (
+from job_posting_agent.models.entities import (
     TEAM_OWNER,
     AgentEvent,
     Conversation,
@@ -19,6 +18,7 @@ from job_posting_agent.domain.models import (
     UserMessage,
     WebPage,
 )
+from job_posting_agent.models.errors import FetchFailed
 
 
 class FakePerspectiveRepository:

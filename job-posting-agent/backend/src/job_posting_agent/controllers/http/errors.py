@@ -3,7 +3,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from ...domain.errors import (
+from ...models.errors import (
     DomainError,
     FetchFailed,
     InvalidInput,

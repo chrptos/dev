@@ -1,9 +1,9 @@
-"""エージェントの定義（指示文 + ツール）。動かすのは infrastructure/adk/runner.py。"""
+"""エージェントの定義（指示文 + ツール）。動かすのは repositories/adk/runner.py。"""
 
 from google.adk.agents import LlmAgent
 from google.adk.models import BaseLlm
 
-from ...application.services import AgentServices
+from ...services.bundles import AgentServices
 from .instruction import INSTRUCTION
 from .tools import build_tools
 

@@ -1,9 +1,9 @@
 import pytest
 
-from job_posting_agent.application.job_posting_service import JobPostingService
-from job_posting_agent.application.summary_service import SummaryService
-from job_posting_agent.domain.errors import FetchFailed, NotFound
-from job_posting_agent.domain.models import JobPosting, JobSummary, WebPage
+from job_posting_agent.models.entities import JobPosting, JobSummary, WebPage
+from job_posting_agent.models.errors import FetchFailed, NotFound
+from job_posting_agent.services.job_posting import JobPostingService
+from job_posting_agent.services.summary import SummaryService
 
 from ..fakes import FakeJobPostingSource, FakeSummaryRepository, FakeWebPageFetcher
 

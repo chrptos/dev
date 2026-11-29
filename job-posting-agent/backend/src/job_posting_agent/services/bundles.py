@@ -2,10 +2,10 @@
 
 from dataclasses import dataclass
 
-from .conversation_service import ConversationService
-from .job_posting_service import JobPostingService
-from .perspective_service import PerspectiveService
-from .summary_service import SummaryService
+from .conversation import ConversationService
+from .job_posting import JobPostingService
+from .perspective import PerspectiveService
+from .summary import SummaryService
 
 
 @dataclass(frozen=True)

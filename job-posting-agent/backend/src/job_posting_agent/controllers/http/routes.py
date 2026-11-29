@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import StreamingResponse
 
-from ...domain.models import PDF_MIME, Attachment
+from ...models.entities import PDF_MIME, Attachment
 from .deps import Context, User, require_csrf_header
 from .schemas import (
     ConversationItem,

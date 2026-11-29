@@ -3,14 +3,7 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
-from ..domain.errors import (
-    InvalidInput,
-    NotFound,
-    PayloadTooLarge,
-    RateLimited,
-    UnsupportedAttachment,
-)
-from ..domain.models import (
+from ..models.entities import (
     MAX_FILENAME_CHARS,
     MAX_TITLE_CHARS,
     PDF_MIME,
@@ -20,6 +13,13 @@ from ..domain.models import (
     ConversationSummary,
     UserMessage,
     ensure_user,
+)
+from ..models.errors import (
+    InvalidInput,
+    NotFound,
+    PayloadTooLarge,
+    RateLimited,
+    UnsupportedAttachment,
 )
 from .interfaces import AgentRunner, ConversationStore, RateLimiter
 

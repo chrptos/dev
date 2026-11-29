@@ -18,8 +18,8 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
-from ..domain.errors import FetchFailed
-from ..domain.models import WebPage
+from ..models.entities import WebPage
+from ..models.errors import FetchFailed
 
 logger = logging.getLogger(__name__)
 

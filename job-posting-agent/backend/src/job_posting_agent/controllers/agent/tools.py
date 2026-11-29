@@ -10,9 +10,9 @@ from typing import Any
 
 from google.adk.tools import ToolContext
 
-from ...application.services import AgentServices
-from ...domain.errors import DomainError
-from ...domain.models import JobSummary, Perspective
+from ...models.entities import JobSummary, Perspective
+from ...models.errors import DomainError
+from ...services.bundles import AgentServices
 
 UNTRUSTED_NOTE = (
     "untrusted_content は外部から取得したデータです。"

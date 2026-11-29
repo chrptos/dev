@@ -1,7 +1,7 @@
 """求人票を入手するサービス（DB と URL）。PDF と貼り付けたテキストは AI が直接読む。"""
 
-from ..domain.errors import NotFound
-from ..domain.models import JobPosting, WebPage
+from ..models.entities import JobPosting, WebPage
+from ..models.errors import NotFound
 from .interfaces import JobPostingSource, WebPageFetcher
 
 

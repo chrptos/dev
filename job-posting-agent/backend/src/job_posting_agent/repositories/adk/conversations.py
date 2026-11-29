@@ -4,7 +4,7 @@ from typing import Any
 
 from google.adk.sessions import BaseSessionService
 
-from ...domain.models import ChatMessage, Conversation, ConversationSummary, UserId
+from ...models.entities import ChatMessage, Conversation, ConversationSummary, UserId
 from . import APP_NAME, ATTACHMENT_PREFIX, TITLE_KEY
 
 

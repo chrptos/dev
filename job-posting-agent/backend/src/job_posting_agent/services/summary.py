@@ -1,7 +1,7 @@
 """求人のまとめのサービス。まとめた本人だけが読める。"""
 
-from ..domain.errors import NotFound
-from ..domain.models import JobSummary, SummaryListItem, ensure_user
+from ..models.entities import JobSummary, SummaryListItem, ensure_user
+from ..models.errors import NotFound
 from .interfaces import SummaryRepository
 
 MAX_SOURCE_REF_CHARS = 2000

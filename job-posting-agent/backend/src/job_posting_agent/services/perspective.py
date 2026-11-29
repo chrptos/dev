@@ -1,13 +1,13 @@
 """観点のサービス。本人の観点とチームのテンプレートを扱う。"""
 
-from ..domain.errors import InvalidInput, NotFound
-from ..domain.models import (
+from ..models.entities import (
     MAX_PERSPECTIVES_PER_USER,
     TEAM_OWNER,
     Perspective,
     ensure_user,
     normalize_perspective,
 )
+from ..models.errors import InvalidInput, NotFound
 from .interfaces import PerspectiveRepository
 
 

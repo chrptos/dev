@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from ...domain.models import Conversation, ConversationSummary
+from ...models.entities import Conversation, ConversationSummary
 
 UNTITLED = "新しい会話"
 

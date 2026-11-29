@@ -2,15 +2,15 @@
 
 import pytest
 
-from job_posting_agent.application.conversation_service import ConversationService, MessageLimits
-from job_posting_agent.domain.errors import (
+from job_posting_agent.models.entities import PDF_MIME, Attachment, TextDelta
+from job_posting_agent.models.errors import (
     InvalidInput,
     NotFound,
     PayloadTooLarge,
     RateLimited,
     UnsupportedAttachment,
 )
-from job_posting_agent.domain.models import PDF_MIME, Attachment, TextDelta
+from job_posting_agent.services.conversation import ConversationService, MessageLimits
 
 from ..fakes import CountingLimiter, FakeAgentRunner, FakeConversationStore
 

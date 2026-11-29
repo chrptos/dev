@@ -9,7 +9,7 @@ from google.genai import types
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from job_posting_agent.infrastructure.db.engine import create_engine, create_tables, sessionmaker
+from job_posting_agent.repositories.db.engine import create_engine, create_tables, sessionmaker
 
 
 class ScriptedLlm(BaseLlm):

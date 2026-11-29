@@ -8,9 +8,9 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 
-from ...application.interfaces import Authenticator
-from ...application.services import HttpServices
-from ...domain.models import UserId
+from ...models.entities import UserId
+from ...services.bundles import HttpServices
+from ...services.interfaces import Authenticator
 
 CSRF_HEADER = "x-requested-with"
 

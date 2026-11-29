@@ -7,7 +7,7 @@ import json
 from collections.abc import AsyncIterator
 from typing import Any
 
-from ...domain.models import AgentEvent, AgentFailed, TextDelta, ToolCalled
+from ...models.entities import AgentEvent, AgentFailed, TextDelta, ToolCalled
 
 
 def _line(payload: dict[str, Any]) -> str:

@@ -3,8 +3,8 @@
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from job_posting_agent.domain.models import TEAM_OWNER, JobPosting, JobSummary, UserId
-from job_posting_agent.infrastructure.repositories import (
+from job_posting_agent.models.entities import TEAM_OWNER, JobPosting, JobSummary, UserId
+from job_posting_agent.repositories.sql import (
     SqlJobPostingSource,
     SqlPerspectiveRepository,
     SqlSummaryRepository,

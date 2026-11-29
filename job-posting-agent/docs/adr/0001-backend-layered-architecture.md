@@ -1,7 +1,7 @@
 # 0001. バックエンドに疎結合なレイヤードアーキテクチャを採用する
 
 ## ステータス
-承認済み
+承認済み（層の名前は [0002](0002-rename-layers-to-controller-service-repository.md) で controllers / services / repositories / models に変えた。依存の向きはこの ADR のまま）
 
 ## 日付
 2026-11-28

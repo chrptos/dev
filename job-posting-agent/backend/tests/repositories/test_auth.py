@@ -7,8 +7,8 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from google.auth import crypt, jwt
 
-from job_posting_agent.domain.errors import Unauthenticated
-from job_posting_agent.infrastructure.auth import (
+from job_posting_agent.models.errors import Unauthenticated
+from job_posting_agent.repositories.auth import (
     IAP_HEADER,
     IAP_ISSUER,
     IapAuthenticator,

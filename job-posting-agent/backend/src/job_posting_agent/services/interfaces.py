@@ -1,4 +1,4 @@
-"""サービスが使う外の機能の約束（インターフェース）。実装は infrastructure 層に置く。
+"""サービスが使う外の機能の約束（インターフェース）。実装は repositories 層に置く。
 
 Protocol なので、実装側はこのモジュールを import しなくてもよい（形が合えばよい）。
 """
@@ -6,7 +6,7 @@ Protocol なので、実装側はこのモジュールを import しなくても
 from collections.abc import AsyncIterator, Mapping
 from typing import Protocol
 
-from ..domain.models import (
+from ..models.entities import (
     AgentEvent,
     Conversation,
     ConversationSummary,

@@ -11,8 +11,8 @@ from collections.abc import Mapping
 import httpx
 from google.auth import jwt
 
-from ..domain.errors import Unauthenticated
-from ..domain.models import UserId
+from ..models.entities import UserId
+from ..models.errors import Unauthenticated
 
 IAP_CERTS_URL = "https://www.gstatic.com/iap/verify/public_key"
 IAP_ISSUER = "https://cloud.google.com/iap"

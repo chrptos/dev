@@ -8,11 +8,11 @@
 
 | パス | 内容 |
 |---|---|
-| `backend/` | FastAPI と ADK のエージェント（Python、uv）。疎結合なレイヤードアーキテクチャで書く（[docs/backend-architecture.md](docs/backend-architecture.md)） |
-| `backend/src/job_posting_agent/domain/` | 型、エラー、決まりごと |
-| `backend/src/job_posting_agent/application/` | サービスと、外の技術へのインターフェース |
-| `backend/src/job_posting_agent/presentation/` | 入口：HTTP のルート（`http/`）と、AI の指示文とツール（`agent/`） |
-| `backend/src/job_posting_agent/infrastructure/` | DB、ADK の Runner とセッション、URL の安全な取得、IAP の検証 |
+| `backend/` | FastAPI と ADK のエージェント（Python、uv）。controller → service → repository の3層で書く（[docs/backend-architecture.md](docs/backend-architecture.md)） |
+| `backend/src/job_posting_agent/controllers/` | controller：HTTP のルート（`http/`）と、AI の指示文とツール（`agent/`） |
+| `backend/src/job_posting_agent/services/` | service：処理の手順と決まりごと、外の技術へのインターフェース（`interfaces.py`） |
+| `backend/src/job_posting_agent/repositories/` | repository：DB、ADK の Runner とセッション、URL の安全な取得、IAP の検証 |
+| `backend/src/job_posting_agent/models/` | 型、エラー、決まりごと |
 | `backend/src/job_posting_agent/main.py` | 組み立て。本番ではビルドした画面も配信する |
 | `frontend/` | チャット画面（React、TypeScript、Vite） |
 | `frontend/src/hooks/useChat.ts` | 会話の状態と、送信・ストリーミングの処理 |

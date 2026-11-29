@@ -13,7 +13,7 @@ from google.adk.runners import Runner
 from google.adk.sessions import BaseSessionService
 from google.genai import types
 
-from ...domain.models import AgentEvent, AgentFailed, TextDelta, ToolCalled, UserId, UserMessage
+from ...models.entities import AgentEvent, AgentFailed, TextDelta, ToolCalled, UserId, UserMessage
 from . import APP_NAME, ATTACHMENT_PREFIX, TITLE_KEY
 
 logger = logging.getLogger(__name__)

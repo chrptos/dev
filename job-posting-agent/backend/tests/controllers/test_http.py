@@ -9,13 +9,13 @@ import anyio
 import pytest
 from fastapi.testclient import TestClient
 
-from job_posting_agent.application.summary_service import SummaryService
 from job_posting_agent.config import Settings
-from job_posting_agent.domain.errors import Unauthenticated
-from job_posting_agent.domain.models import UserId
-from job_posting_agent.infrastructure.db.engine import create_engine, sessionmaker
-from job_posting_agent.infrastructure.repositories import SqlSummaryRepository
 from job_posting_agent.main import create_app
+from job_posting_agent.models.entities import UserId
+from job_posting_agent.models.errors import Unauthenticated
+from job_posting_agent.repositories.db.engine import create_engine, sessionmaker
+from job_posting_agent.repositories.sql import SqlSummaryRepository
+from job_posting_agent.services.summary import SummaryService
 
 from ..conftest import ScriptedLlm, call_reply, text_reply
 

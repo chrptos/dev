@@ -9,12 +9,12 @@ from typing import Any
 
 import pytest
 
-from job_posting_agent.application.job_posting_service import JobPostingService
-from job_posting_agent.application.perspective_service import PerspectiveService
-from job_posting_agent.application.services import AgentServices
-from job_posting_agent.application.summary_service import SummaryService
-from job_posting_agent.domain.models import JobPosting
-from job_posting_agent.presentation.agent.tools import build_tools
+from job_posting_agent.controllers.agent.tools import build_tools
+from job_posting_agent.models.entities import JobPosting
+from job_posting_agent.services.bundles import AgentServices
+from job_posting_agent.services.job_posting import JobPostingService
+from job_posting_agent.services.perspective import PerspectiveService
+from job_posting_agent.services.summary import SummaryService
 
 from ..fakes import (
     FakeJobPostingSource,

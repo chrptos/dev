@@ -34,10 +34,10 @@ def _imported_modules(path: Path) -> set[str]:
     return names
 
 
-def test_only_infrastructure_touches_adk_runner_and_sessions() -> None:
-    """ADK の Runner とセッションに触るのは infrastructure/adk/ だけ。"""
+def test_only_repositories_touch_adk_runner_and_sessions() -> None:
+    """ADK の Runner とセッションに触るのは repositories/adk/ だけ。"""
     forbidden = ("google.adk.runners", "google.adk.sessions")
-    allowed_dir = PACKAGE / "infrastructure" / "adk"
+    allowed_dir = PACKAGE / "repositories" / "adk"
     violations = [
         f"{path.relative_to(PACKAGE)}: {name}"
         for path in PACKAGE.rglob("*.py")

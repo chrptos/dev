@@ -2,9 +2,9 @@
 
 import pytest
 
-from job_posting_agent.application.perspective_service import PerspectiveService
-from job_posting_agent.domain.errors import InvalidInput, NotFound, Unauthenticated
-from job_posting_agent.domain.models import MAX_PERSPECTIVES_PER_USER, TEAM_OWNER
+from job_posting_agent.models.entities import MAX_PERSPECTIVES_PER_USER, TEAM_OWNER
+from job_posting_agent.models.errors import InvalidInput, NotFound, Unauthenticated
+from job_posting_agent.services.perspective import PerspectiveService
 
 from ..fakes import FakePerspectiveRepository
 
