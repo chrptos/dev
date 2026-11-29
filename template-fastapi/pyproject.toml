@@ -1,0 +1,76 @@
+[project]
+name = "template-fastapi"
+version = "0.1.0"
+description = "FastAPI で Web アプリを始めるためのテンプレート（controller → service → repository）"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "pydantic-settings>=2.6.0",
+    "uvicorn>=0.32.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.0,<0.20.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "app"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.0",
+    "import-linter>=2.1",
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+# 日本語の全角文字を許可する
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+# 層の向き。tests/test_architecture.py から実行する
+[tool.importlinter]
+root_package = "app"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "層の向き：組み立て → controllers と repositories → services → models"
+type = "layers"
+containers = ["app"]
+layers = [
+    "main",
+    "controllers | repositories",
+    "services",
+    "models",
+]
+exhaustive = true
+exhaustive_ignores = ["config"]
+
+[[tool.importlinter.contracts]]
+name = "設定を読むのは組み立てだけ"
+type = "forbidden"
+source_modules = [
+    "app.models",
+    "app.services",
+    "app.controllers",
+    "app.repositories",
+]
+forbidden_modules = ["app.config"]
+
+[[tool.importlinter.contracts]]
+name = "models と services は Web フレームワークを知らない"
+type = "forbidden"
+source_modules = ["app.models", "app.services"]
+forbidden_modules = ["fastapi", "starlette"]
