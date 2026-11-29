@@ -7,12 +7,12 @@ uv run python -m job_posting_agent.seed --sample-job   # ローカル確認用�
 import argparse
 import asyncio
 
-from .application.perspective_service import PerspectiveService
 from .config import get_settings
-from .domain.models import JobPosting
-from .infrastructure.db.engine import create_tables, sessionmaker
-from .infrastructure.repositories import SqlJobPostingSource, SqlPerspectiveRepository
 from .main import build_engine
+from .models.entities import JobPosting
+from .repositories.db.engine import create_tables, sessionmaker
+from .repositories.sql import SqlJobPostingSource, SqlPerspectiveRepository
+from .services.perspective import PerspectiveService
 
 TEAM_TEMPLATES = {
     "標準": (

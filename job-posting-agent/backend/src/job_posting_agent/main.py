@@ -12,29 +12,29 @@ from google.adk.models import BaseLlm
 from google.adk.sessions import DatabaseSessionService
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from .application.conversation_service import ConversationService, MessageLimits
-from .application.interfaces import Authenticator
-from .application.job_posting_service import JobPostingService
-from .application.perspective_service import PerspectiveService
-from .application.services import AgentServices, HttpServices
-from .application.summary_service import SummaryService
 from .config import Settings, get_settings
-from .infrastructure.adk.conversations import AdkConversationStore
-from .infrastructure.adk.runner import AdkAgentRunner
-from .infrastructure.auth import IapAuthenticator, LocalAuthenticator
-from .infrastructure.db.engine import CloudSqlOptions, create_engine, create_tables, sessionmaker
-from .infrastructure.rate_limit import InMemoryRateLimiter
-from .infrastructure.repositories import (
+from .controllers.agent.definition import build_agent
+from .controllers.http.deps import HttpContext
+from .controllers.http.errors import install_error_handlers
+from .controllers.http.routes import router
+from .controllers.http.static import mount_frontend
+from .repositories.adk.conversations import AdkConversationStore
+from .repositories.adk.runner import AdkAgentRunner
+from .repositories.auth import IapAuthenticator, LocalAuthenticator
+from .repositories.db.engine import CloudSqlOptions, create_engine, create_tables, sessionmaker
+from .repositories.rate_limit import InMemoryRateLimiter
+from .repositories.sql import (
     SqlJobPostingSource,
     SqlPerspectiveRepository,
     SqlSummaryRepository,
 )
-from .infrastructure.web_fetcher import SafeWebPageFetcher
-from .presentation.agent.definition import build_agent
-from .presentation.http.deps import HttpContext
-from .presentation.http.errors import install_error_handlers
-from .presentation.http.routes import router
-from .presentation.http.static import mount_frontend
+from .repositories.web_fetcher import SafeWebPageFetcher
+from .services.bundles import AgentServices, HttpServices
+from .services.conversation import ConversationService, MessageLimits
+from .services.interfaces import Authenticator
+from .services.job_posting import JobPostingService
+from .services.perspective import PerspectiveService
+from .services.summary import SummaryService
 
 
 def build_engine(settings: Settings) -> AsyncEngine:

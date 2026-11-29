@@ -6,8 +6,8 @@ adk web は利用者を見分けないので、全員が同じ利用者として
 """
 
 from job_posting_agent.config import get_settings
+from job_posting_agent.controllers.agent.definition import build_agent
 from job_posting_agent.main import build_agent_services, build_engine
-from job_posting_agent.presentation.agent.definition import build_agent
 
 _settings = get_settings()
 root_agent = build_agent(

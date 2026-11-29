@@ -99,7 +99,7 @@ SSE のイベントは `delta`（返答の一部）、`tool`（ツールの呼�
 
 | 項目 | 決めたこと | 変えるとき |
 |---|---|---|
-| 求人票のデータベース | 同じ Cloud SQL の `job_postings` テーブルを読む | 別のDBや外部サービスなら、`JobPostingSource` の実装（`infrastructure/repositories.py`）を差し替える |
+| 求人票のデータベース | 同じ Cloud SQL の `job_postings` テーブルを読む | 別のDBや外部サービスなら、`JobPostingSource` の実装（`repositories/sql.py`）を差し替える |
 | 求人のまとめの共有 | 本人だけが見られる | 共有するなら、`job_summaries` の検索条件から `owner_id` を外す |
 | フロントエンドの配信 | バックエンドと同じ Cloud Run から配信する | 別に配信するなら、IAP と CORS の設定が必要になる |
 | PDF の保存 | 会話のセッションに入れる（Gemini が会話の続きでも読めるように） | セッションが大きくなりすぎたら、ADK の Artifacts（Cloud Storage）に移す |

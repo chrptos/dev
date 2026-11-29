@@ -49,15 +49,15 @@ root_package = "job_posting_agent"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "層の向き：管理スクリプト → 組み立て → 入口とインフラ → アプリケーション → ドメイン"
+name = "層の向き：管理スクリプト → 組み立て → controllers と repositories → services → models"
 type = "layers"
 containers = ["job_posting_agent"]
 layers = [
     "seed",
     "main",
-    "presentation | infrastructure",
-    "application",
-    "domain",
+    "controllers | repositories",
+    "services",
+    "models",
 ]
 exhaustive = true
 exhaustive_ignores = ["config"]
@@ -66,24 +66,24 @@ exhaustive_ignores = ["config"]
 name = "設定を読むのは組み立てだけ"
 type = "forbidden"
 source_modules = [
-    "job_posting_agent.domain",
-    "job_posting_agent.application",
-    "job_posting_agent.presentation",
-    "job_posting_agent.infrastructure",
+    "job_posting_agent.models",
+    "job_posting_agent.services",
+    "job_posting_agent.controllers",
+    "job_posting_agent.repositories",
 ]
 forbidden_modules = ["job_posting_agent.config"]
 
 [[tool.importlinter.contracts]]
-name = "ドメインとアプリケーションは外の技術を知らない"
+name = "models と services は外の技術を知らない"
 type = "forbidden"
-source_modules = ["job_posting_agent.domain", "job_posting_agent.application"]
+source_modules = ["job_posting_agent.models", "job_posting_agent.services"]
 forbidden_modules = ["fastapi", "starlette", "google", "sqlalchemy", "httpx"]
 
 [[tool.importlinter.contracts]]
-name = "SQL と外部への HTTP はインフラだけ"
+name = "SQL と外部への HTTP は repositories だけ"
 type = "forbidden"
-source_modules = ["job_posting_agent.presentation"]
+source_modules = ["job_posting_agent.controllers"]
 forbidden_modules = ["sqlalchemy", "httpx"]
-# ADK の Runner とセッションを presentation から使わないことは、
+# ADK の Runner とセッションを controllers から使わないことは、
 # import-linter では書けない（外部パッケージの一部は指定できない）ので
 # tests/test_architecture.py で確かめる
