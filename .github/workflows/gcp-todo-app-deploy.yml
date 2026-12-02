@@ -1,0 +1,87 @@
+name: gcp-todo-app Deploy
+
+# main へのマージでイメージをビルドし、マイグレーション（Cloud Run Jobs）→ サービス更新の順にデプロイする。
+# 必要な値はすべてリポジトリの Actions variables（secrets ではない）で渡す。
+# 値は `terraform output github_actions_variables` で確認できる。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "gcp-todo-app/app/**"
+      - ".github/workflows/gcp-todo-app-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # Workload Identity 連携に必要
+
+concurrency:
+  group: gcp-todo-app-deploy
+  cancel-in-progress: false
+
+env:
+  REGION: ${{ vars.GCP_TODO_REGION }}
+  AR_REPOSITORY: ${{ vars.GCP_TODO_AR_REPOSITORY }}
+  SERVICE_NAME: ${{ vars.GCP_TODO_SERVICE_NAME }}
+  MIGRATE_JOB_NAME: ${{ vars.GCP_TODO_MIGRATE_JOB_NAME }}
+
+jobs:
+  deploy:
+    # 変数が未設定（インフラ未構築）のときはスキップする
+    if: vars.GCP_TODO_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    environment: gcp-todo-app
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_TODO_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_TODO_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_TODO_DEPLOYER_SA }}
+          token_format: access_token
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGION }}-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build and push app image
+        uses: docker/build-push-action@v7
+        with:
+          context: gcp-todo-app/app
+          target: runner
+          push: true
+          tags: ${{ env.AR_REPOSITORY }}/app:${{ github.sha }}
+          cache-from: type=gha,scope=gcp-todo-runner
+          cache-to: type=gha,mode=max,scope=gcp-todo-runner
+
+      - name: Build and push migrator image
+        uses: docker/build-push-action@v7
+        with:
+          context: gcp-todo-app/app
+          target: migrator
+          push: true
+          tags: ${{ env.AR_REPOSITORY }}/migrator:${{ github.sha }}
+          cache-from: type=gha,scope=gcp-todo-migrator
+          cache-to: type=gha,mode=max,scope=gcp-todo-migrator
+
+      - name: Run migrations (Cloud Run Jobs)
+        run: |
+          gcloud run jobs update "$MIGRATE_JOB_NAME" \
+            --region "$REGION" \
+            --image "$AR_REPOSITORY/migrator:$GITHUB_SHA"
+          gcloud run jobs execute "$MIGRATE_JOB_NAME" --region "$REGION" --wait
+
+      - name: Deploy service (Cloud Run)
+        run: |
+          gcloud run deploy "$SERVICE_NAME" \
+            --region "$REGION" \
+            --image "$AR_REPOSITORY/app:$GITHUB_SHA"

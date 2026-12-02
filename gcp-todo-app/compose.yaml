@@ -1,0 +1,49 @@
+# ローカル開発用。Postgres だけ立てて、アプリは `npm run dev` で動かす。
+#   docker compose up -d db
+#   (cd app && npm run db:migrate && npm run dev)
+#
+# 本番と同じイメージで動かす場合:
+#   docker compose --profile full up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: todo
+      POSTGRES_PASSWORD: todo # ローカル専用のダミー値
+      POSTGRES_DB: todo
+    ports:
+      - "54329:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U todo -d todo"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  migrate:
+    profiles: ["full"]
+    build:
+      context: ./app
+      target: migrator
+    environment:
+      DATABASE_URL: postgres://todo:todo@db:5432/todo
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    profiles: ["full"]
+    build:
+      context: ./app
+      target: runner
+    environment:
+      DATABASE_URL: postgres://todo:todo@db:5432/todo
+    ports:
+      - "3000:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db-data:
