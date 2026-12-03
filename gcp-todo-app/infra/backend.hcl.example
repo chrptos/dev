@@ -1,0 +1,4 @@
+# cp backend.hcl.example backend.hcl（backend.hcl はコミットしない）
+# 事前に作成した tfstate 用の GCS バケット
+bucket = "your-tfstate-bucket"
+prefix = "gcp-todo-app"

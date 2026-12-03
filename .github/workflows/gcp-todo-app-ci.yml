@@ -1,0 +1,71 @@
+name: gcp-todo-app CI
+
+on:
+  pull_request:
+    paths:
+      - "gcp-todo-app/**"
+      - ".github/workflows/gcp-todo-app-*.yml"
+  push:
+    branches: [main]
+    paths:
+      - "gcp-todo-app/**"
+      - ".github/workflows/gcp-todo-app-*.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gcp-todo-app-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gcp-todo-app/app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: gcp-todo-app/app/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build runner image
+        uses: docker/build-push-action@v7
+        with:
+          context: gcp-todo-app/app
+          target: runner
+          push: false
+          cache-from: type=gha,scope=gcp-todo-runner
+          cache-to: type=gha,mode=max,scope=gcp-todo-runner
+      - name: Build migrator image
+        uses: docker/build-push-action@v7
+        with:
+          context: gcp-todo-app/app
+          target: migrator
+          push: false
+          cache-from: type=gha,scope=gcp-todo-migrator
+          cache-to: type=gha,mode=max,scope=gcp-todo-migrator
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gcp-todo-app/infra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate

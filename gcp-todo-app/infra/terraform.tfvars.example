@@ -1,0 +1,9 @@
+# cp terraform.tfvars.example terraform.tfvars して値を埋める（terraform.tfvars はコミットしない）
+project_id        = "your-project-id"
+region            = "asia-northeast1"
+github_repository = "your-github-owner/your-repo"
+
+iap_enabled = true
+iap_members = [
+  "user:you@example.com",
+]
