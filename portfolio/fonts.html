@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Font Candidates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=DotGothic16&family=Pixelify+Sans:wght@500&family=VT323&family=Major+Mono+Display&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Noto+Serif+JP:wght@400;600&family=Shippori+Mincho:wght@400;600&family=Zen+Old+Mincho:wght@400;600&family=BIZ+UDPMincho:wght@400;700&family=IBM+Plex+Sans+JP:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;700&family=JetBrains+Mono:wght@400&family=IBM+Plex+Mono&family=Space+Mono&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#f6f6f3; --panel:#fbfbf9; --ink:#1f1f22; --muted:#6d6d73; --blue:#2f55f5; --rule:#c9c9cf;
+    --blue-faint: rgba(47,85,245,.07);
+    --pixel:"Silkscreen"; --serif:"Source Serif 4","Noto Serif JP"; --mono:"JetBrains Mono"; }
+  @media (prefers-color-scheme: dark) { :root { --paper:#111216; --panel:#16171c; --ink:#e7e7ea; --muted:#9a9aa3; --blue:#7f98ff; --rule:#34353d; --blue-faint: rgba(127,152,255,.08);} }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.7 var(--serif), serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font: 600 28px/1.3 "Source Serif 4","Noto Serif JP",serif; margin: 0 0 4px; }
+  .note { color: var(--muted); font-size: 14px; margin: 0 0 32px; }
+  h2 { font: 11px "JetBrains Mono", monospace; letter-spacing:.14em; color:var(--blue); text-transform:uppercase;
+    border-bottom:1px solid var(--ink); padding-bottom:8px; margin:48px 0 0; }
+  .opt { display:grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items:center; width:100%;
+    padding:16px 12px; border:0; border-bottom:1px dashed var(--rule); background:none; color:inherit; text-align:left; cursor:pointer; }
+  .opt:hover { background: var(--blue-faint); }
+  .opt[aria-pressed="true"] { background: var(--blue-faint); box-shadow: inset 3px 0 0 var(--blue); }
+  .name { font: 11px "JetBrains Mono", monospace; letter-spacing:.06em; color: var(--muted); }
+  .why { grid-column: 1 / -1; font: 13px/1.6 "IBM Plex Sans JP", sans-serif; color: var(--muted); }
+  .s-pixel { font-size: 40px; line-height: 1; color: var(--blue); text-transform: uppercase; }
+  .s-body { font-size: 17px; }
+  .s-mono { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+
+  /* live preview */
+  .preview { position: sticky; top: 0; z-index: 2; background: var(--paper); padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .pv { border:1px solid var(--rule); background: var(--panel);
+    background-image: linear-gradient(var(--blue-faint) 1px, transparent 1px), linear-gradient(90deg, var(--blue-faint) 1px, transparent 1px);
+    background-size: 16px 16px; padding: 20px 24px; }
+  .pv-title { font-family: var(--pixel); color: var(--blue); font-size: clamp(30px, 7vw, 48px); line-height: .95; text-transform: uppercase; margin: 0 0 12px; }
+  .pv-body { font-family: var(--serif), serif; margin: 0 0 12px; font-size: 16px; }
+  .pv-label { font-family: var(--mono), monospace; font-size: 11px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+  .pv-css { font: 11px/1.6 "JetBrains Mono", monospace; color: var(--muted); margin-top: 8px; word-break: break-all; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>フォント候補</h1>
+  <p class="note">各候補をクリックすると、上のプレビューに反映されます。役割ごとに 1 つずつ選んでください。</p>
+
+  <div class="preview">
+    <div class="pv">
+      <p class="pv-title">Field Notes</p>
+      <p class="pv-body">このサイトは、作ったものを「図解つきの技術マニュアル」として並べる場所です。Web API の層を分けると、変更が一か所に閉じます。</p>
+      <span class="pv-label">Fig_001 · [ Layered API ] · Router / Service</span>
+    </div>
+    <div class="pv-css" id="css"></div>
+  </div>
+
+  <div id="groups"></div>
+</div>
+
+<script>
+const groups = [
+  { key: 'pixel', label: '① タイトル（ロゴ）', cls: 's-pixel', sample: 'Field Notes', options: [
+    { f: '"Silkscreen"', n: 'Silkscreen（現在）', why: '細身のドット。設計図らしい軽さがある。英字のみ。' },
+    { f: '"DotGothic16"', n: 'DotGothic16', why: '日本語も書けるドットフォント。タイトルを日本語にしたいならこれ。', sample: 'フィールドノート' },
+    { f: '"Pixelify Sans"', n: 'Pixelify Sans', why: '角が少し丸いドット。かわいさ寄りで親しみやすい。' },
+    { f: '"VT323"', n: 'VT323', why: '古い端末の画面の文字。縦長でレトロ感が強い。' },
+    { f: '"Major Mono Display"', n: 'Major Mono Display', why: 'ドットではない幾何学的な等幅。製図の書き文字に近い。' },
+  ]},
+  { key: 'serif', label: '② 本文', cls: 's-body', sample: '作ったものの裏側を知りたい人へ。設計で迷ったこと、選ばなかった案、そして決めた理由の記録です。', options: [
+    { f: '"Source Serif 4", "Noto Serif JP"', n: 'Source Serif 4 + Noto Serif JP（現在）', why: '癖のない明朝。本のような落ち着き。' },
+    { f: '"Shippori Mincho"', n: 'しっぽり明朝', why: '活版印刷のような柔らかさ。読み物らしさが一番強い。' },
+    { f: '"Zen Old Mincho"', n: 'Zen Old Mincho', why: '古風で骨太な明朝。マニュアルというより書籍寄り。' },
+    { f: '"BIZ UDPMincho"', n: 'BIZ UDP明朝', why: '画面で読みやすく作られた明朝。小さくてもつぶれにくい。' },
+    { f: '"IBM Plex Sans JP"', n: 'IBM Plex Sans JP', why: 'ゴシック体。技術ドキュメントらしいすっきりした印象になる。' },
+    { f: '"Zen Kaku Gothic New"', n: 'Zen 角ゴシック New', why: '素直なゴシック。モダンで、図のラベルとなじみやすい。' },
+  ]},
+  { key: 'mono', label: '③ 図のラベル・小見出し', cls: 's-mono', sample: 'Fig_001 · [ Layered API ] · v0.1', options: [
+    { f: '"JetBrains Mono"', n: 'JetBrains Mono（現在）', why: '癖が少なく、小さくても読める。' },
+    { f: '"IBM Plex Mono"', n: 'IBM Plex Mono', why: '少し人間味のある等幅。IBM Plex Sans JP と組むと統一感が出る。' },
+    { f: '"Space Mono"', n: 'Space Mono', why: '幅が広く個性的。レトロな技術書の雰囲気。' },
+    { f: '"DM Mono"', n: 'DM Mono', why: '細くて上品。ラベルを控えめにしたいとき向け。' },
+  ]},
+];
+
+const state = { pixel: 0, serif: 0, mono: 0 };
+const root = document.documentElement;
+const cssOut = document.getElementById('css');
+
+function apply() {
+  const vals = {};
+  groups.forEach(g => {
+    const f = g.options[state[g.key]].f;
+    root.style.setProperty('--' + g.key, f);
+    vals[g.key] = f;
+    document.querySelectorAll(`[data-g="${g.key}"]`).forEach((b, i) =>
+      b.setAttribute('aria-pressed', i === state[g.key]));
+  });
+  cssOut.textContent = `--pixel: ${vals.pixel}; --serif: ${vals.serif}; --mono: ${vals.mono};`;
+}
+
+const wrap = document.getElementById('groups');
+groups.forEach(g => {
+  const h = document.createElement('h2'); h.textContent = g.label; wrap.appendChild(h);
+  g.options.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt'; b.dataset.g = g.key;
+    b.innerHTML = `<span class="${g.cls}" style="font-family:${o.f.replace(/"/g, "'")}, serif"></span><span class="name"></span><span class="why"></span>`;
+    b.children[0].textContent = o.sample || g.sample;
+    b.children[1].textContent = o.n;
+    b.children[2].textContent = o.why;
+    b.addEventListener('click', () => { state[g.key] = i; apply(); });
+    wrap.appendChild(b);
+  });
+});
+apply();
+</script>
+</body>
+</html>
