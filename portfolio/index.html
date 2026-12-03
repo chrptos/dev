@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field Notes — Portfolio</title>
+<meta name="description" content="ソフトウェアを設計して作る人のポートフォリオ（プロトタイプ）">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f6f6f3;
+    --panel: #fbfbf9;
+    --ink: #1f1f22;
+    --muted: #6d6d73;
+    --blue: #2f55f5;
+    --blue-soft: #dfe6ff;
+    --blue-faint: rgba(47, 85, 245, .07);
+    --rule: #c9c9cf;
+    --sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+    --serif: var(--sans);
+    --mono: var(--sans);
+    --pixel: var(--sans);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #111216; --panel: #16171c; --ink: #e7e7ea; --muted: #9a9aa3;
+      --blue: #7f98ff; --blue-soft: #232a4a; --blue-faint: rgba(127, 152, 255, .08); --rule: #34353d;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #111216; --panel: #16171c; --ink: #e7e7ea; --muted: #9a9aa3;
+    --blue: #7f98ff; --blue-soft: #232a4a; --blue-faint: rgba(127, 152, 255, .08); --rule: #34353d;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 17px/1.75 var(--serif); text-rendering: optimizeLegibility;
+  }
+  a { color: var(--blue); }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- header ---------- */
+  header.masthead {
+    display: grid; grid-template-columns: auto 1fr; gap: 32px; align-items: end;
+    padding: 56px 0 28px;
+  }
+  .wordmark {
+    font-family: var(--pixel); color: var(--blue); font-size: clamp(34px, 6vw, 60px);
+    font-weight: 700; line-height: .95; letter-spacing: -.01em; margin: 0; text-transform: uppercase;
+  }
+  .tagline { text-align: right; margin: 0; }
+  .tagline b { font-weight: 600; }
+  .theme-btn {
+    font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+    background: none; border: 1px solid var(--rule); color: var(--muted);
+    padding: 4px 8px; cursor: pointer; margin-top: 10px;
+  }
+  .theme-btn:hover { color: var(--blue); border-color: var(--blue); }
+
+  .dots { height: 6px; margin: 8px 0 48px;
+    background-image: radial-gradient(var(--rule) 1.4px, transparent 1.6px);
+    background-size: 9px 6px; }
+
+  /* ---------- two-column essay ---------- */
+  .col figure.fig { margin-top: 36px; margin-bottom: 12px; }
+  .col figure.fig svg { max-width: 460px; margin: 0 auto; }
+  .col > * { margin: 0; }
+  .col > * + * { margin-top: 24px; }
+  .col p { text-align: justify; hyphens: auto; }
+  .lead { font-weight: 600; }
+
+  /* ---------- figure panels ---------- */
+  figure.fig {
+    position: relative; margin: 0; border: 1px solid var(--rule); background: var(--panel);
+    background-image:
+      linear-gradient(var(--blue-faint) 1px, transparent 1px),
+      linear-gradient(90deg, var(--blue-faint) 1px, transparent 1px);
+    background-size: 16px 16px; background-position: -1px -1px;
+    padding: 28px 40px; overflow: hidden;
+  }
+  figure.fig svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .fig-id, .fig-tag {
+    position: absolute; font: 10px var(--mono); letter-spacing: .12em; color: var(--muted);
+    writing-mode: vertical-rl; text-transform: uppercase;
+  }
+  .fig-id { left: 8px; top: 12px; transform: rotate(180deg); }
+  .fig-tag { right: 8px; top: 12px; }
+  .fig-year { position: absolute; right: 8px; bottom: 12px; writing-mode: vertical-rl;
+    font: 10px var(--mono); letter-spacing: .12em; color: var(--muted); }
+  .fig-hint { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center;
+    font: 10px var(--mono); letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+
+  svg .stroke { fill: var(--panel); stroke: var(--blue); stroke-width: 1.25; stroke-linejoin: round; }
+  svg .top { fill: var(--blue-soft); }
+  svg .solid { fill: var(--blue); stroke: var(--blue); }
+  svg .dash { fill: none; stroke: var(--blue); stroke-width: 1; stroke-dasharray: 3 4; }
+  svg .lbl { font: 10px var(--mono); letter-spacing: .08em; fill: var(--ink); }
+  svg .lbl-b { font: 10px var(--mono); letter-spacing: .08em; fill: var(--blue); }
+  svg .leader { stroke: var(--muted); stroke-width: .8; }
+  svg .dot { fill: var(--blue); }
+
+  .prose hr { border: 0; height: 6px; margin: 48px 0 24px;
+    background-image: radial-gradient(var(--rule) 1.4px, transparent 1.6px); background-size: 9px 6px; }
+  .prose ul, .prose ol { padding-left: 1.4em; }
+  .prose code { font-size: .9em; background: var(--blue-faint); padding: 1px 4px; }
+
+  /* ---------- section heads ---------- */
+  .section { padding: 72px 0 0; }
+  .section-head { display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 1px solid var(--ink); padding-bottom: 10px; margin-bottom: 8px; }
+  .section-head h2 { font: 600 30px/1.2 var(--serif); margin: 0; }
+  .meta { font: 11px var(--mono); letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+
+  /* ---------- index of works ---------- */
+  .group { padding: 22px 0 6px; }
+  .group-title { font: 11px var(--mono); letter-spacing: .14em; color: var(--blue); text-transform: uppercase;
+    margin: 0 0 6px; }
+  .work {
+    display: grid; grid-template-columns: 28px 1fr auto 120px; gap: 16px; align-items: center;
+    padding: 12px 0; border-bottom: 1px dashed var(--rule); text-decoration: none; color: inherit;
+  }
+  .work:hover .work-title { color: var(--blue); }
+  .work:hover .num { background: var(--blue); color: var(--paper); }
+  .num { font: 10px var(--mono); border: 1px solid var(--rule); text-align: center; padding: 2px 0; }
+  .work-title { font-size: 19px; font-weight: 600; transition: color .15s; }
+  .work-sub { display: block; font-size: 14px; color: var(--muted); font-weight: 400; line-height: 1.5; }
+  .tags { font: 10px var(--mono); letter-spacing: .06em; color: var(--muted); text-transform: uppercase; text-align: right; }
+  .status { font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .bar { display: block; height: 4px; background: var(--blue-soft); margin-top: 5px; }
+  .bar > i { display: block; height: 100%; background: var(--blue); }
+  .work.soon { opacity: .45; pointer-events: none; }
+
+  /* ---------- detail panel ---------- */
+  .detail { display: grid; gap: 32px; padding-top: 32px; }
+  dl.spec { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0;
+    font-size: 15px; }
+  dl.spec dt { font: 11px/2.1 var(--mono); letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+  dl.spec dd { margin: 0; }
+
+  /* ---------- colophon ---------- */
+  footer { margin-top: 96px; padding: 40px 0 64px; border-top: 1px solid var(--ink); }
+  .contact { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; }
+  .btn {
+    display: inline-block; font: 12px var(--mono); letter-spacing: .12em; text-transform: uppercase;
+    background: var(--blue); color: var(--paper); padding: 12px 18px; text-decoration: none;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
+  .small { font: 11px var(--mono); letter-spacing: .08em; color: var(--muted); margin-top: 32px; }
+
+  @media (max-width: 760px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 16px; }
+    header.masthead, .contact { grid-template-columns: 1fr; gap: 24px; }
+    .tagline { text-align: left; }
+    figure.fig { padding: 24px 28px; }
+    .col p { text-align: left; }
+    .fig-tag, .fig-year { display: none; }
+    .work { grid-template-columns: 24px 1fr 80px; }
+    .work .tags { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <h1 class="wordmark">Field<br>Notes</h1>
+    <div>
+      <p class="tagline">ソフトウェアを設計して、作って、書き残す。<br><b>Your Name のポートフォリオ。</b></p>
+      <div style="text-align:right"><button class="theme-btn" id="themeBtn" type="button">[ Theme: Auto ]</button></div>
+    </div>
+  </header>
+  <div class="dots" aria-hidden="true"></div>
+
+  <!-- 文章は content/intro.md と content/works.md から読み込みます -->
+  <main class="col prose" id="intro"></main>
+
+  <section class="section" id="works">
+    <div class="section-head">
+      <h2>作品目録.</h2>
+      <span class="meta">v0.1 · Status ⋅ Stack</span>
+    </div>
+    <div id="works-index"></div>
+  </section>
+
+  <div id="works-detail"></div>
+
+  <!-- Markdown の {{fig: 名前}} に差し込む図。番号は登場順に自動で付きます -->
+  <template id="fig-plane">
+    <figure class="fig">
+      <span class="fig-id"></span>
+      <span class="fig-tag">[ Pixel Plane ]</span>
+      <svg id="plane" viewBox="0 0 360 250" role="img" aria-label="カーソルに反応するアイソメトリックのグリッド"></svg>
+      <span class="fig-hint">move your cursor</span>
+    </figure>
+  </template>
+  <template id="fig-layers">
+    <figure class="fig">
+      <span class="fig-id"></span>
+      <span class="fig-tag">[ Layered API ]</span>
+      <span class="fig-year">© 2026</span>
+      <svg id="layers" viewBox="0 0 360 260" role="img" aria-label="3 層に分かれた API の構造図"></svg>
+      <span class="fig-hint">hover to explode</span>
+    </figure>
+  </template>
+  <template id="fig-pipeline">
+    <figure class="fig">
+      <span class="fig-id"></span>
+      <span class="fig-tag">[ Agent Pipeline ]</span>
+      <svg id="pipeline" viewBox="0 0 360 230" role="img" aria-label="求人票を入力して項目とネクストアクションを出すエージェントの流れ"></svg>
+    </figure>
+  </template>
+
+  <footer>
+    <div class="contact">
+      <div>
+        <p class="wordmark" style="font-size:28px">Say hello</p>
+        <p style="margin:8px 0 0">お仕事の相談や、記事の感想はお気軽にどうぞ。</p>
+      </div>
+      <a class="btn" href="mailto:hello@example.com">[ Contact ]</a>
+    </div>
+    <p class="small">Written and built by Your Name · Prototype v0.1</p>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script>
+/* ---------- theme toggle ---------- */
+(() => {
+  const btn = document.getElementById('themeBtn');
+  const modes = ['auto', 'light', 'dark'];
+  let i = 0;
+  try { i = Math.max(0, modes.indexOf(localStorage.getItem('theme') || 'auto')); } catch (e) {}
+  const apply = () => {
+    const m = modes[i];
+    if (m === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', m);
+    btn.textContent = `[ Theme: ${m[0].toUpperCase() + m.slice(1)} ]`;
+    try { localStorage.setItem('theme', m); } catch (e) {}
+  };
+  btn.addEventListener('click', () => { i = (i + 1) % modes.length; apply(); });
+  apply();
+})();
+
+/* ---------- isometric helpers ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const C = Math.cos(Math.PI / 6), S = 0.5;
+function el(tag, attrs, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function projector(ox, oy, u) {
+  return (x, y, z = 0) => [ox + (x - y) * C * u, oy + (x + y) * S * u - z * u];
+}
+const pts = (p, list) => list.map(q => p(...q).map(v => v.toFixed(1)).join(',')).join(' ');
+function box(g, p, x, y, z, w, d, h, cls = '') {
+  el('polygon', { class: 'stroke', points: pts(p, [[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]]) }, g);
+  el('polygon', { class: 'stroke', points: pts(p, [[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]]) }, g);
+  el('polygon', { class: 'stroke ' + (cls || 'top'), points: pts(p, [[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]]) }, g);
+}
+
+/* ---------- figure: exploding layers ---------- */
+const FIGS = {};
+FIGS.layers = () => {
+  const svg = document.getElementById('layers');
+  const fig = svg.closest('figure');
+  const p = projector(150, 70, 17);
+  const names = ['ROUTER', 'SERVICE', 'REPOSITORY'];
+  let gap = 1.2, target = 1.2;
+  function draw() {
+    svg.innerHTML = '';
+    const g = el('g', {}, svg);
+    for (let i = 2; i >= 0; i--) {
+      const z = (2 - i) * gap;
+      box(g, p, 0, 0, z, 7, 7, 0.45);
+      const [lx, ly] = p(7, 0, z + 0.2);
+      el('line', { class: 'leader', x1: lx + 4, y1: ly, x2: 300, y2: ly }, g);
+      const t = el('text', { class: i === 0 ? 'lbl-b' : 'lbl', x: 304, y: ly + 3 }, g);
+      t.textContent = names[i];
+    }
+    // endpoints on the router layer
+    const zTop = 2 * gap + 0.45;
+    [[1, 1], [4, 1], [1, 4], [4, 4]].forEach(([x, y], k) =>
+      box(g, p, x + .5, y + .5, zTop, 1.5, 1.5, 0.6 + (k % 2) * .5, k === 0 ? 'solid' : 'top'));
+  }
+  function tick() {
+    gap += (target - gap) * 0.15;
+    draw();
+    if (Math.abs(target - gap) > 0.01) requestAnimationFrame(tick);
+  }
+  fig.addEventListener('mouseenter', () => { target = 2.6; tick(); });
+  fig.addEventListener('mouseleave', () => { target = 1.2; tick(); });
+  draw();
+};
+
+/* ---------- figure: reactive pixel plane ---------- */
+FIGS.plane = () => {
+  const svg = document.getElementById('plane');
+  const N = 10, u = 14, ox = 180, oy = 40;
+  const p = projector(ox, oy, u);
+  const cells = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = el('polygon', { class: 'stroke', points: pts(p, [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]) }, svg);
+    cells.push({ x, y, c });
+  }
+  // slab edge underneath
+  el('polygon', { class: 'stroke', points: pts(p, [[0, N, 0], [N, N, 0], [N, N, -0.6], [0, N, -0.6]]) }, svg);
+  el('polygon', { class: 'stroke', points: pts(p, [[N, 0, 0], [N, N, 0], [N, N, -0.6], [N, 0, -0.6]]) }, svg);
+
+  const style = getComputedStyle(document.documentElement);
+  function light(cx, cy) {
+    cells.forEach(({ x, y, c }) => {
+      const d = Math.hypot(x + .5 - cx, y + .5 - cy);
+      const w = Math.max(0, 1 - d / 2.6);
+      c.style.fill = w > 0.75 ? 'var(--blue)' : w > 0 ? `color-mix(in srgb, var(--blue) ${Math.round(w * 70)}%, var(--panel))` : '';
+    });
+  }
+  function idle(t) {
+    // gentle checkerboard wave when not interacting
+    const cx = N / 2 + Math.cos(t / 900) * 3, cy = N / 2 + Math.sin(t / 900) * 3;
+    light(cx, cy);
+    if (!hovering) raf = requestAnimationFrame(idle);
+  }
+  let hovering = false, raf = requestAnimationFrame(idle);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { cancelAnimationFrame(raf); light(5, 5); }
+  svg.addEventListener('pointermove', e => {
+    hovering = true; cancelAnimationFrame(raf);
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const s = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const a = (s.x - ox) / (C * u), b = (s.y - oy) / (S * u);
+    light((a + b) / 2, (b - a) / 2);
+  });
+  svg.addEventListener('pointerleave', () => { hovering = false; raf = requestAnimationFrame(idle); });
+};
+
+/* ---------- figure: agent pipeline ---------- */
+FIGS.pipeline = () => {
+  const svg = document.getElementById('pipeline');
+  const inputs = ['DB', 'PDF', 'URL', 'TEXT'];
+  const outputs = ['FIELDS', 'NEXT ACTION'];
+  inputs.forEach((name, i) => {
+    const y = 28 + i * 48;
+    el('rect', { class: 'stroke', x: 10, y, width: 62, height: 26 }, svg);
+    el('text', { class: 'lbl', x: 41, y: y + 17, 'text-anchor': 'middle' }, svg).textContent = name;
+    const path = el('path', { id: 'in' + i, class: 'dash', d: `M72 ${y + 13} C 110 ${y + 13}, 110 115, 140 115` }, svg);
+    const dot = el('circle', { class: 'dot', r: 2.6 }, svg);
+    const m = el('animateMotion', { dur: '2.4s', repeatCount: 'indefinite', begin: `${i * 0.5}s` }, dot);
+    el('mpath', { href: '#in' + i }, m);
+  });
+  // agent core: stacked boxes
+  el('rect', { class: 'stroke', x: 146, y: 86, width: 70, height: 66 }, svg);
+  el('rect', { class: 'stroke top', x: 140, y: 80, width: 70, height: 66 }, svg);
+  el('text', { class: 'lbl-b', x: 175, y: 110, 'text-anchor': 'middle' }, svg).textContent = 'AGENT';
+  el('text', { class: 'lbl', x: 175, y: 124, 'text-anchor': 'middle' }, svg).textContent = '(ADK)';
+  outputs.forEach((name, i) => {
+    const y = 66 + i * 64;
+    const path = el('path', { id: 'out' + i, class: 'dash', d: `M210 115 C 240 115, 240 ${y + 15}, 262 ${y + 15}` }, svg);
+    el('rect', { class: 'stroke', x: 262, y, width: 90, height: 30 }, svg);
+    for (let k = 0; k < 3; k++) el('line', { class: 'leader', x1: 270, y1: y + 9 + k * 6, x2: 270 + 40 - k * 10, y2: y + 9 + k * 6 }, svg);
+    el('text', { class: 'lbl', x: 307, y: y + 46, 'text-anchor': 'middle' }, svg).textContent = name;
+    const dot = el('circle', { class: 'dot', r: 2.6 }, svg);
+    const m = el('animateMotion', { dur: '1.6s', repeatCount: 'indefinite', begin: `${0.3 + i * 0.8}s` }, dot);
+    el('mpath', { href: '#out' + i }, m);
+  });
+};
+/* ---------- Markdown content ---------- */
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const slug = t => t.trim().toLowerCase().replace(/\s+/g, '-');
+let figCount = 0;
+
+// {{fig: name}} を図のテンプレートに置き換える
+function withFigures(html) {
+  return html.replace(/<p>\{\{\s*fig:\s*([\w-]+)\s*\}\}<\/p>/g, (_, name) =>
+    `<div data-fig="${name}"></div>`);
+}
+function mountFigures(root) {
+  root.querySelectorAll('[data-fig]').forEach(slot => {
+    const name = slot.dataset.fig, tpl = document.getElementById('fig-' + name);
+    if (!tpl) { slot.textContent = `（図「${name}」は見つかりません）`; return; }
+    const fig = tpl.content.firstElementChild.cloneNode(true);
+    fig.querySelector('.fig-id').textContent = 'Fig_' + String(++figCount).padStart(3, '0');
+    slot.replaceWith(fig);
+    FIGS[name] && FIGS[name]();
+  });
+}
+
+// works.md を「## 作品名」ごとに分け、先頭の「- 項目: 値」を情報として読む
+function parseWorks(md) {
+  md = md.replace(/<!--[\s\S]*?-->/g, '');
+  return md.split(/^## /m).slice(1).map(chunk => {
+    const lines = chunk.split('\n');
+    const work = { title: lines.shift().trim() };
+    let i = 0;
+    while (i < lines.length && (lines[i].trim() === '' || /^- \w+:/.test(lines[i]))) {
+      const m = lines[i].match(/^- (\w+):\s*(.*)$/);
+      if (m) work[m[1]] = m[2].trim();
+      i++;
+    }
+    work.body = lines.slice(i).join('\n').trim();
+    work.id = slug(work.title);
+    return work;
+  });
+}
+
+function renderWorks(works) {
+  const index = document.getElementById('works-index');
+  const detail = document.getElementById('works-detail');
+  const groups = new Map();
+  works.forEach((w, n) => {
+    w.num = String(n + 1).padStart(2, '0');
+    w.soon = /^soon$/i.test(w.status || '');
+    if (!groups.has(w.category)) groups.set(w.category, []);
+    groups.get(w.category).push(w);
+  });
+  index.innerHTML = [...groups].map(([cat, list]) => `
+    <div class="group">
+      <p class="group-title">${esc(cat || 'Other')}</p>
+      ${list.map(w => `
+        <a class="work${w.soon ? ' soon' : ''}" href="${w.soon ? '#works' : '#' + esc(w.id)}">
+          <span class="num">${w.num}</span>
+          <span class="work-title">${esc(w.title)}<span class="work-sub">${esc(w.summary || '')}</span></span>
+          <span class="tags">${esc((w.stack || '—').split(/\s*,\s*/).join(' · '))}</span>
+          <span class="status">${esc(w.status || '')}${w.progress ? `<span class="bar"><i style="width:${Math.min(100, +w.progress || 0)}%"></i></span>` : ''}</span>
+        </a>`).join('')}
+    </div>`).join('');
+
+  detail.innerHTML = works.filter(w => !w.soon).map(w => `
+    <section class="section" id="${esc(w.id)}">
+      <div class="section-head"><h2>${w.num} — ${esc(w.title)}.</h2><span class="meta">${esc([w.year, w.status].filter(Boolean).join(' · '))}</span></div>
+      <div class="detail">
+        <div class="col prose">${withFigures(marked.parse(w.body))}</div>
+        <dl class="spec">
+          ${w.role ? `<dt>Role</dt><dd>${esc(w.role)}</dd>` : ''}
+          ${w.stack ? `<dt>Stack</dt><dd>${esc(w.stack)}</dd>` : ''}
+          ${w.link ? `<dt>Link</dt><dd><a href="${esc(w.link)}">${esc(w.link === '#' ? 'GitHub →' : w.link)}</a></dd>` : ''}
+        </dl>
+      </div>
+    </section>`).join('');
+  mountFigures(detail);
+}
+
+(async () => {
+  const intro = document.getElementById('intro');
+  try {
+    const [introMd, worksMd] = await Promise.all(
+      ['content/intro.md', 'content/works.md'].map(p => fetch(p).then(r => {
+        if (!r.ok) throw new Error(p + ': ' + r.status);
+        return r.text();
+      })));
+    intro.innerHTML = withFigures(marked.parse(introMd));
+    mountFigures(intro);
+    renderWorks(parseWorks(worksMd));
+    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  } catch (e) {
+    intro.innerHTML = `<p>文章を読み込めませんでした（${esc(e.message)}）。ファイルを直接開かず、README の手順でサーバーを立ててから開いてください。</p>`;
+  }
+})();
+</script>
+</body>
+</html>
