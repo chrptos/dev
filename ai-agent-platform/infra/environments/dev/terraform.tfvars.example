@@ -1,0 +1,12 @@
+# cp terraform.tfvars.example terraform.tfvars して値を埋める。
+# terraform.tfvars はコミットしない（パブリックリポジトリのため。.gitignore 済み）。
+project_id = "your-project-id"
+
+# Gemini の Flash 系のモデル名（実装時点の最新版）
+gemini_model = "your-flash-model-name"
+
+# 1 回目は false。シークレットの値を登録してから true にして、もう一度 apply する
+services_enabled = false
+
+# 個人のプロトタイプで作り直しを繰り返すなら false にしてもよい
+# deletion_protection = false

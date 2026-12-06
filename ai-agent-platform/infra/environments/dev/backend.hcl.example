@@ -1,0 +1,4 @@
+# cp backend.hcl.example backend.hcl（backend.hcl はコミットしない）
+# 事前に作った tfstate 用の GCS バケット（infra/README.md）
+bucket = "your-tfstate-bucket"
+prefix = "ai-agent-platform/dev"

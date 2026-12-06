@@ -15,3 +15,12 @@ Slack の @メンションで呼び出す社内 AI エージェントと、そ�
 - 処理を変えたら `test/fakes.ts` の偽物でテストを書く。重複除外（Slack の再送、Pub/Sub の重複配信）とスレッドのロックの挙動は必ずテストで確かめる。
 - スレッドの本文やモデルの入出力はログに書かない（保持期間を分けるため。design.md 8 章）。
 - 確認: `cd slack-gateway && npm run lint && npm run typecheck && npm test && npm run build`
+
+## インフラ（`infra/`、Terraform）
+
+- 共通の設計図は `modules/`、環境ごとの実行は `environments/<env>/`。環境は今は `dev` だけ。
+- `terraform.tfvars` と `backend.hcl` はコミットしない（`.gitignore` 済み）。値の例は `*.example` に書く。
+- シークレットの値（バージョン）は Terraform で作らない。tfstate に平文で残るため。Terraform はシークレットの入れ物と読み取り権限だけを作る。
+- Cloud Run のイメージは Terraform の外で更新する（`ignore_changes`）。Terraform が管理するのは環境変数や権限などの設定。
+- IAM の `for_each` には、apply 前に決まる固定のキーの map を渡す（サービスアカウントのメールアドレスは apply まで決まらないことがあるため）。
+- 確認: `cd infra && terraform fmt -check -recursive && cd environments/dev && terraform init -backend=false && terraform validate`

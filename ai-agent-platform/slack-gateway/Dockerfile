@@ -1,6 +1,8 @@
-# 受付とワーカーで同じイメージを使い、起動するファイルだけを変える。
-#   受付:     node dist/receiver/main.js（既定）
-#   ワーカー: Cloud Run のコンテナの引数で dist/worker/main.js を指定する
+# 受付とワーカーで同じイメージを使い、環境変数 APP_ROLE で起動するものを選ぶ。
+#   受付:     APP_ROLE=receiver（既定）
+#   ワーカー: APP_ROLE=worker
+# コンテナの引数ではなく環境変数で選ぶのは、Terraform が最初に作るプレースホルダーのイメージに
+# 引数が渡って起動に失敗しないようにするため（infra/README.md）。
 FROM node:24-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -17,5 +19,5 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 USER node
 EXPOSE 8080
-ENTRYPOINT ["node"]
-CMD ["dist/receiver/main.js"]
+ENV APP_ROLE=receiver
+CMD ["sh", "-c", "case \"$APP_ROLE\" in receiver|worker) exec node \"dist/$APP_ROLE/main.js\" ;; *) echo \"unknown APP_ROLE: $APP_ROLE\" >&2; exit 1 ;; esac"]

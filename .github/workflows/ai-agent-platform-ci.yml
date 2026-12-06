@@ -37,6 +37,20 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-agent-platform/infra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+        working-directory: ai-agent-platform/infra/environments/dev
+      - run: terraform validate
+        working-directory: ai-agent-platform/infra/environments/dev
+
   slack-gateway-docker:
     runs-on: ubuntu-latest
     steps:
