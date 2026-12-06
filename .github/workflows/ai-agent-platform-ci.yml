@@ -1,0 +1,50 @@
+name: ai-agent-platform CI
+
+on:
+  pull_request:
+    paths:
+      - "ai-agent-platform/**"
+      - ".github/workflows/ai-agent-platform-*.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ai-agent-platform/**"
+      - ".github/workflows/ai-agent-platform-*.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-agent-platform-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  slack-gateway:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-agent-platform/slack-gateway
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ai-agent-platform/slack-gateway/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  slack-gateway-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: ai-agent-platform/slack-gateway
+          push: false
+          cache-from: type=gha,scope=ai-agent-slack-gateway
+          cache-to: type=gha,mode=max,scope=ai-agent-slack-gateway

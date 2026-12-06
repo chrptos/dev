@@ -4,7 +4,7 @@ Slack のスレッドで `@agent` とメンションすると、そのスレッ�
 
 ## 状態
 
-設計中。コードはまだない。
+段階 0（土台）を実装中。受付とワーカー（[slack-gateway/](slack-gateway/)）のコードとテストはあるが、Google Cloud へのデプロイ（Terraform）はまだない。
 
 ## ドキュメント
 

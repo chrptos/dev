@@ -1,0 +1,104 @@
+import type { Job } from "../src/job.js";
+import type {
+  EventLedger,
+  JobQueue,
+  RunLedger,
+  RunStatus,
+  SlackGateway,
+  Summarizer,
+  ThreadLock,
+  ThreadMessage,
+} from "../src/ports.js";
+
+export class FakeEventLedger implements EventLedger {
+  readonly seen = new Set<string>();
+  async markSeen(eventId: string): Promise<boolean> {
+    if (this.seen.has(eventId)) return false;
+    this.seen.add(eventId);
+    return true;
+  }
+  async forget(eventId: string): Promise<void> {
+    this.seen.delete(eventId);
+  }
+}
+
+export class FakeRunLedger implements RunLedger {
+  readonly finished = new Map<string, { status: RunStatus; detail?: string }>();
+  async isFinished(jobId: string): Promise<boolean> {
+    return this.finished.has(jobId);
+  }
+  async finish(job: Job, status: RunStatus, detail?: string): Promise<void> {
+    this.finished.set(job.jobId, { status, detail });
+  }
+}
+
+export class FakeThreadLock implements ThreadLock {
+  readonly locks = new Map<string, { owner: string; expiresAt: number }>();
+  now = () => Date.now();
+  async acquire(key: string, owner: string, ttlMs: number): Promise<boolean> {
+    const current = this.locks.get(key);
+    if (current && current.owner !== owner && current.expiresAt > this.now()) return false;
+    this.locks.set(key, { owner, expiresAt: this.now() + ttlMs });
+    return true;
+  }
+  async release(key: string, owner: string): Promise<void> {
+    if (this.locks.get(key)?.owner === owner) this.locks.delete(key);
+  }
+}
+
+export class FakeJobQueue implements JobQueue {
+  readonly jobs: Job[] = [];
+  failWith?: Error;
+  async enqueue(job: Job): Promise<void> {
+    if (this.failWith) throw this.failWith;
+    this.jobs.push(job);
+  }
+}
+
+export class FakeSlack implements SlackGateway {
+  readonly posts: { channel: string; threadTs: string; text: string; ts: string }[] = [];
+  readonly updates: { channel: string; ts: string; text: string }[] = [];
+  messages: ThreadMessage[] = [];
+  private next = 1;
+
+  async postInThread(channel: string, threadTs: string, text: string): Promise<string> {
+    const ts = `1800000000.${String(this.next++).padStart(6, "0")}`;
+    this.posts.push({ channel, threadTs, text, ts });
+    return ts;
+  }
+  async update(channel: string, ts: string, text: string): Promise<void> {
+    this.updates.push({ channel, ts, text });
+  }
+  async threadMessages(): Promise<ThreadMessage[]> {
+    return this.messages;
+  }
+  lastUpdateText(): string | undefined {
+    return this.updates.at(-1)?.text;
+  }
+}
+
+export class FakeSummarizer implements Summarizer {
+  readonly inputs: string[] = [];
+  failTimes = 0;
+  async summarize(transcript: string): Promise<string> {
+    this.inputs.push(transcript);
+    if (this.failTimes > 0) {
+      this.failTimes--;
+      throw new Error("model unavailable");
+    }
+    return "要約です";
+  }
+}
+
+export function makeJob(overrides: Partial<Job> = {}): Job {
+  return {
+    jobId: "Ev001",
+    teamId: "T001",
+    channel: "C001",
+    threadTs: "1700000000.000100",
+    mentionTs: "1700000000.000300",
+    user: "U001",
+    progressTs: "1700000000.000400",
+    ...overrides,
+  };
+}

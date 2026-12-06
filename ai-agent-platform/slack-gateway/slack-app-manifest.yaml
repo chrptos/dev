@@ -1,0 +1,25 @@
+# Slack アプリのマニフェスト（段階 0）。
+# https://api.slack.com/apps の「Create New App」→「From a manifest」で貼り付けて使う。
+# request_url の YOUR-RECEIVER-URL は、受付の Cloud Run の URL に置き換える（この値はコミットしない）。
+display_information:
+  name: agent
+  description: スレッドでメンションすると、スレッドの内容を要約して返します
+features:
+  bot_user:
+    display_name: agent
+    always_online: true
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read # @メンションを受け取る
+      - channels:history # 公開チャンネルのスレッドを読む
+      - groups:history # 招待されたプライベートチャンネルのスレッドを読む
+      - chat:write # 返信の投稿と書き換え
+settings:
+  event_subscriptions:
+    request_url: https://YOUR-RECEIVER-URL/slack/events
+    bot_events:
+      - app_mention
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

@@ -83,9 +83,9 @@ flowchart LR
 | コンポーネント | 役割 | 実装 |
 |---|---|---|
 | Slack アプリ | `app_mention` とボタン操作（interactivity）を受け取る | Slack App（Events API、HTTP） |
-| 受付 | 署名の検証、重複除外、「考え中…」の投稿、ジョブの投入。重い処理はしない | Cloud Run（Python、Slack Bolt）、最小インスタンス 1 |
+| 受付 | 署名の検証、重複除外、「考え中…」の投稿、ジョブの投入。重い処理はしない | Cloud Run（TypeScript、Slack Bolt）、最小インスタンス 1 |
 | キュー | 受付とワーカーを切り離す。再試行とデッドレターを持つ | Pub/Sub（push 購読） |
-| ワーカー | スレッドの取得、ユーザーの照合、スレッドのロック、エージェントの呼び出し、進捗と回答の投稿 | Cloud Run（Python） |
+| ワーカー | スレッドの取得、ユーザーの照合、スレッドのロック、エージェントの呼び出し、進捗と回答の投稿 | Cloud Run（TypeScript） |
 | エージェント | 依頼の解釈、ツールの選択と実行、回答の作成 | ADK、Agent Runtime にデプロイ |
 | ツール | 社内データとシステムへの接続 | BigQuery（読み取り専用）、MCP サーバー（Confluence、チケット管理など） |
 | 状態の保存 | 処理済みイベント、スレッドとセッションの対応、ロック、承認待ちの操作 | Firestore |
@@ -325,7 +325,7 @@ Gemini を中心に使う。
 |---|---|
 | 環境 | 今は個人でプロトタイプを作っている段階。個人の Slack ワークスペースと、個人の Google Cloud プロジェクト 1 つで動かす。社内に導入するときに dev と prod でプロジェクトを分け、Slack アプリも環境ごとに分ける |
 | インフラ | Terraform（`infra/`）。Cloud Run のイメージは GitHub Actions が更新し、Terraform 側では無視する（gcp-todo-app と同じ） |
-| アプリ | Python。受付とワーカーは同じリポジトリの別サービス、エージェントは ADK のプロジェクトとして Agent Runtime にデプロイする |
+| アプリ | 受付とワーカーは TypeScript（Node.js、Slack Bolt）で、同じコードから 2 つの Cloud Run サービスとして動かす。エージェントの言語は段階 1 の前に決める（[ADR 0004](adr/0004-typescript-for-slack-gateway.md)） |
 | 認証 | GitHub Actions から Google Cloud へは Workload Identity Federation。サービスアカウントの鍵は作らない |
 | シークレット | Secret Manager |
 
@@ -334,7 +334,7 @@ Gemini を中心に使う。
 ```
 ai-agent-platform/
 ├── docs/            設計、ADR
-├── slack_gateway/   受付とワーカー（Python、Slack Bolt）
+├── slack-gateway/   受付とワーカー（TypeScript、Slack Bolt）
 ├── agents/          ADK のエージェント
 └── infra/           Terraform
 ```
