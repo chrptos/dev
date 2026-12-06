@@ -8,6 +8,7 @@ import type {
   Summarizer,
   ThreadLock,
   ThreadMessage,
+  UsageLimiter,
 } from "../src/ports.js";
 
 export class FakeEventLedger implements EventLedger {
@@ -43,6 +44,16 @@ export class FakeThreadLock implements ThreadLock {
   }
   async release(key: string, owner: string): Promise<void> {
     if (this.locks.get(key)?.owner === owner) this.locks.delete(key);
+  }
+}
+
+export class FakeUsageLimiter implements UsageLimiter {
+  readonly counts = new Map<string, number>();
+  async tryConsume(key: string, limit: number): Promise<{ allowed: boolean; count: number }> {
+    const current = this.counts.get(key) ?? 0;
+    if (current >= limit) return { allowed: false, count: current };
+    this.counts.set(key, current + 1);
+    return { allowed: true, count: current + 1 };
   }
 }
 

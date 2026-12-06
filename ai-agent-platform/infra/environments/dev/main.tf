@@ -12,6 +12,7 @@ locals {
     slack_event = "expireAt"
     run         = "expireAt"
     thread      = "expireAt"
+    usage       = "expireAt"
   }
 }
 
@@ -21,8 +22,11 @@ module "project_services" {
   services = [
     "aiplatform.googleapis.com",
     "artifactregistry.googleapis.com",
+    "billingbudgets.googleapis.com",
     "firestore.googleapis.com",
     "iam.googleapis.com",
+    "logging.googleapis.com",
+    "monitoring.googleapis.com",
     "pubsub.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
@@ -54,7 +58,7 @@ resource "google_service_account" "pubsub_push" {
 
 resource "google_project_iam_member" "receiver" {
   for_each = toset([
-    "roles/datastore.user", # slack_event の読み書き
+    "roles/datastore.user", # slack_event・usage の読み書き
   ])
 
   project = var.project_id
@@ -175,6 +179,10 @@ module "receiver" {
     GOOGLE_CLOUD_PROJECT = var.project_id
     PUBSUB_TOPIC         = local.topic_name
     LOG_LEVEL            = var.log_level
+    # 不正なリクエスト対策（design.md 6.2）
+    ALLOWED_TEAM_IDS     = join(",", var.allowed_slack_team_ids)
+    DAILY_LIMIT_PER_USER = tostring(var.daily_limit_per_user)
+    LIMIT_TIMEZONE       = var.limit_timezone
   }
   secret_env = {
     SLACK_BOT_TOKEN      = module.slack_bot_token.secret_id
@@ -198,6 +206,73 @@ module "jobs" {
   publishers = {
     receiver = google_service_account.receiver.member
   }
+
+  depends_on = [module.project_services]
+}
+
+# ---------------------------------------------------------------------------
+# 監視と予算アラート（不正なリクエストや使いすぎに早く気づくため。design.md 6.2）
+# ---------------------------------------------------------------------------
+
+# 通知先のメールアドレスは terraform.tfvars で渡す（パブリックリポジトリに載せない）
+resource "google_monitoring_notification_channel" "email" {
+  count = var.alert_email == null ? 0 : 1
+
+  display_name = "${var.name} alerts"
+  type         = "email"
+  labels = {
+    email_address = var.alert_email
+  }
+  depends_on = [module.project_services]
+}
+
+locals {
+  notification_channel_ids = google_monitoring_notification_channel.email[*].id
+}
+
+# 受付が Slack の署名の検証で断ったリクエスト（401）が急に増えたら通知する
+module "receiver_auth_failures" {
+  source     = "../../modules/log_alert"
+  project_id = var.project_id
+
+  metric_name   = "${var.name}-receiver-auth-failures"
+  description   = "受付が Slack の署名の検証で断ったリクエスト（HTTP 401）の件数"
+  resource_type = "cloud_run_revision"
+  log_filter    = <<-EOT
+    log_id("run.googleapis.com/requests")
+    resource.type="cloud_run_revision"
+    resource.labels.service_name="${var.name}-receiver"
+    httpRequest.status=401
+  EOT
+
+  alert_name               = "${var.name}: 受付への不正なリクエストが多い"
+  threshold                = var.auth_failure_alert_threshold
+  alignment_period_seconds = 300
+  notification_channel_ids = local.notification_channel_ids
+  documentation            = <<-EOT
+    受付（${var.name}-receiver）で、Slack の署名の検証に失敗したリクエストが 5 分で ${var.auth_failure_alert_threshold} 件を超えました。
+    Slack 以外から大量にリクエストが送られている可能性があります。
+    Cloud Run のリクエストログで送信元を確かめ、続くようなら Cloud Armor の導入を検討してください（infra/README.md）。
+  EOT
+
+  depends_on = [module.project_services]
+}
+
+# 月の予算（billing_account_id を指定したときだけ作る）
+module "budget" {
+  count  = var.billing_account_id == null ? 0 : 1
+  source = "../../modules/budget"
+
+  providers = {
+    google = google.billing
+  }
+
+  project_id               = var.project_id
+  billing_account_id       = var.billing_account_id
+  display_name             = "${var.name} (${var.project_id})"
+  monthly_amount           = var.monthly_budget_amount
+  currency_code            = var.budget_currency
+  notification_channel_ids = local.notification_channel_ids
 
   depends_on = [module.project_services]
 }

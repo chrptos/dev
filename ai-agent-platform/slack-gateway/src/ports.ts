@@ -29,6 +29,15 @@ export interface ThreadLock {
   release(key: string, owner: string): Promise<void>;
 }
 
+/** ユーザーごとの実行回数（1 日の上限。費用の暴走を防ぐ） */
+export interface UsageLimiter {
+  /**
+   * key（ユーザーと日付）の回数を 1 増やす。増やした後の回数が limit 以下なら allowed: true。
+   * 上限を超えていたら増やさずに allowed: false を返す。
+   */
+  tryConsume(key: string, limit: number): Promise<{ allowed: boolean; count: number }>;
+}
+
 export interface JobQueue {
   enqueue(job: Job): Promise<void>;
 }

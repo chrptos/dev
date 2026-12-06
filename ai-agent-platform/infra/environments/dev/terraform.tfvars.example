@@ -10,3 +10,15 @@ services_enabled = false
 
 # 個人のプロトタイプで作り直しを繰り返すなら false にしてもよい
 # deletion_protection = false
+
+# --- 不正なリクエスト対策 ---
+# イベントを受け付ける Slack のワークスペースの team_id（Slack の URL や、ワークスペースの設定で確かめる）
+allowed_slack_team_ids = ["T0000000000"]
+# daily_limit_per_user = 50
+
+# --- 監視と予算アラート ---
+# アラートの通知先（省略するとアラートはコンソールにだけ出る）
+# alert_email = "you@example.com"
+# 予算アラートを作るなら、請求先アカウントの ID と月の予算を書く（請求先アカウントの権限が要る）
+# billing_account_id    = "000000-000000-000000"
+# monthly_budget_amount = 5000

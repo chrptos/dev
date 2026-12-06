@@ -1,11 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { silentLogger } from "../src/logger.js";
-import { ENQUEUE_FAILED_TEXT, THINKING_TEXT, handleMention, type MentionInput } from "../src/receiver/mention.js";
-import { FakeEventLedger, FakeJobQueue, FakeSlack } from "./fakes.js";
+import {
+  ENQUEUE_FAILED_TEXT,
+  THINKING_TEXT,
+  handleMention,
+  localDate,
+  rateLimitedText,
+  type MentionInput,
+} from "../src/receiver/mention.js";
+import { FakeEventLedger, FakeJobQueue, FakeSlack, FakeUsageLimiter } from "./fakes.js";
 
-function setup() {
-  const deps = { events: new FakeEventLedger(), slack: new FakeSlack(), queue: new FakeJobQueue(), logger: silentLogger };
-  return deps;
+function setup(overrides: { dailyLimit?: number; now?: () => Date } = {}) {
+  return {
+    events: new FakeEventLedger(),
+    slack: new FakeSlack(),
+    queue: new FakeJobQueue(),
+    limiter: new FakeUsageLimiter(),
+    policy: {
+      allowedTeamIds: new Set(["T001"]),
+      dailyLimit: overrides.dailyLimit ?? 50,
+      timeZone: "Asia/Tokyo",
+      now: overrides.now ?? (() => new Date("2026-12-06T03:00:00Z")),
+    },
+    logger: silentLogger,
+  };
 }
 
 const mentionInThread: MentionInput = {
@@ -78,5 +96,60 @@ describe("handleMention", () => {
     deps.queue.failWith = undefined;
     await expect(handleMention(mentionInThread, deps)).resolves.toBe("enqueued");
     expect(deps.queue.jobs).toHaveLength(1);
+  });
+
+  it("許可していないワークスペースからのイベントは、何も記録せずに無視する", async () => {
+    const deps = setup();
+
+    await expect(handleMention({ ...mentionInThread, teamId: "T999" }, deps)).resolves.toBe("forbidden_team");
+
+    expect(deps.events.seen.size).toBe(0);
+    expect(deps.limiter.counts.size).toBe(0);
+    expect(deps.slack.posts).toHaveLength(0);
+    expect(deps.queue.jobs).toHaveLength(0);
+  });
+
+  it("1 日の上限を超えたら、ジョブを投入せずにスレッドで断る", async () => {
+    const deps = setup({ dailyLimit: 2 });
+
+    await expect(handleMention({ ...mentionInThread, eventId: "Ev1" }, deps)).resolves.toBe("enqueued");
+    await expect(handleMention({ ...mentionInThread, eventId: "Ev2" }, deps)).resolves.toBe("enqueued");
+    await expect(handleMention({ ...mentionInThread, eventId: "Ev3" }, deps)).resolves.toBe("rate_limited");
+
+    expect(deps.queue.jobs).toHaveLength(2);
+    expect(deps.slack.posts.at(-1)?.text).toBe(rateLimitedText(2));
+  });
+
+  it("上限はユーザーごとに数える", async () => {
+    const deps = setup({ dailyLimit: 1 });
+
+    await handleMention({ ...mentionInThread, eventId: "Ev1", user: "U001" }, deps);
+    await expect(handleMention({ ...mentionInThread, eventId: "Ev2", user: "U002" }, deps)).resolves.toBe("enqueued");
+  });
+
+  it("Slack の再送は回数に数えない", async () => {
+    const deps = setup({ dailyLimit: 1 });
+
+    await handleMention(mentionInThread, deps);
+    await expect(handleMention(mentionInThread, deps)).resolves.toBe("duplicate");
+    expect([...deps.limiter.counts.values()]).toEqual([1]);
+  });
+
+  it("日付が変わると（指定したタイムゾーンで）回数が戻る", async () => {
+    let now = new Date("2026-12-06T14:59:00Z"); // 日本時間 12/6 23:59
+    const deps = setup({ dailyLimit: 1, now: () => now });
+
+    await expect(handleMention({ ...mentionInThread, eventId: "Ev1" }, deps)).resolves.toBe("enqueued");
+    await expect(handleMention({ ...mentionInThread, eventId: "Ev2" }, deps)).resolves.toBe("rate_limited");
+
+    now = new Date("2026-12-06T15:00:00Z"); // 日本時間 12/7 0:00
+    await expect(handleMention({ ...mentionInThread, eventId: "Ev3" }, deps)).resolves.toBe("enqueued");
+  });
+});
+
+describe("localDate", () => {
+  it("指定したタイムゾーンの日付を返す", () => {
+    expect(localDate(new Date("2026-12-06T15:00:00Z"), "Asia/Tokyo")).toBe("2026-12-07");
+    expect(localDate(new Date("2026-12-06T15:00:00Z"), "UTC")).toBe("2026-12-06");
   });
 });

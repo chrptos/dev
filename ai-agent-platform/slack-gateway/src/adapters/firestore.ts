@@ -1,6 +1,6 @@
 import { type Firestore, Timestamp } from "@google-cloud/firestore";
 import type { Job } from "../job.js";
-import type { EventLedger, RunLedger, RunStatus, ThreadLock } from "../ports.js";
+import type { EventLedger, RunLedger, RunStatus, ThreadLock, UsageLimiter } from "../ports.js";
 
 /**
  * Firestore のコレクション（design.md 8 章）。
@@ -8,6 +8,7 @@ import type { EventLedger, RunLedger, RunStatus, ThreadLock } from "../ports.js"
  */
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EVENT_RETENTION_MS = 1 * DAY_MS;
+const USAGE_RETENTION_MS = 2 * DAY_MS;
 const RECORD_RETENTION_MS = 90 * DAY_MS;
 
 const ALREADY_EXISTS = 6;
@@ -100,6 +101,22 @@ export class FirestoreThreadLock implements ThreadLock {
       const snap = await tx.get(ref);
       if (snap.get("lockOwner") !== owner) return;
       tx.set(ref, { lockOwner: null, lockExpiresAt: null }, { merge: true });
+    });
+  }
+}
+
+/** usage: ユーザーごとの 1 日の実行回数（トランザクションで数える） */
+export class FirestoreUsageLimiter implements UsageLimiter {
+  constructor(private readonly db: Firestore) {}
+
+  async tryConsume(key: string, limit: number): Promise<{ allowed: boolean; count: number }> {
+    const ref = this.db.collection("usage").doc(key);
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const current = (snap.get("count") as number | undefined) ?? 0;
+      if (current >= limit) return { allowed: false, count: current };
+      tx.set(ref, { count: current + 1, expireAt: expireAt(USAGE_RETENTION_MS) }, { merge: true });
+      return { allowed: true, count: current + 1 };
     });
   }
 }

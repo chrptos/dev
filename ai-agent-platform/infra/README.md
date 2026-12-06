@@ -13,7 +13,9 @@ ai-agent-platform の Google Cloud 側を Terraform で作る。段階 0（Slack
 │   ├── firestore/                Firestore のデータベースと TTL ポリシー
 │   ├── secret/                   Secret Manager のシークレット（入れ物だけ）と読み取り権限
 │   ├── pubsub_push/              ジョブのトピック、push 購読、デッドレター
-│   └── cloudrun_service/         Cloud Run のサービスと起動元の権限
+│   ├── cloudrun_service/         Cloud Run のサービスと起動元の権限
+│   ├── log_alert/                ログから件数を数える指標と、多すぎたら通知するアラート
+│   └── budget/                   プロジェクトの月の予算と通知
 └── environments/                 環境ごとの実行ディレクトリ（Root Modules）
     └── dev/                      開発環境（個人のプロトタイプ用）
         ├── backend.tf            tfstate の GCS 保存設定（バケット名は backend.hcl で渡す）
@@ -61,7 +63,7 @@ gcloud storage buckets update gs://<tfstate のバケット名> --versioning
 ```bash
 cd environments/dev
 cp backend.hcl.example backend.hcl            # バケット名を書く
-cp terraform.tfvars.example terraform.tfvars  # project_id と gemini_model を書く。services_enabled は false のまま
+cp terraform.tfvars.example terraform.tfvars  # project_id、gemini_model、allowed_slack_team_ids を書く。services_enabled は false のまま
 ```
 
 ### 3. 1 回目の apply（Cloud Run 以外）
@@ -110,6 +112,20 @@ gcloud run deploy "$(terraform output -raw receiver_service)" --image "$REPO/sla
 ### 7. Slack の Request URL を設定する
 
 `terraform output slack_request_url` の URL を、Slack アプリの Event Subscriptions の Request URL に設定する。Slack が URL を確認したら、チャンネルにアプリを招待してスレッドで `@agent` とメンションする。
+
+## 不正なリクエスト対策と監視
+
+| 対策 | 場所 | 設定 |
+|---|---|---|
+| 許可したワークスペース以外からのイベントを無視する | 受付 | `allowed_slack_team_ids`（必須） |
+| 1 人あたりの 1 日の実行回数の上限 | 受付・Firestore の `usage` | `daily_limit_per_user`（既定 50） |
+| 署名の検証で断ったリクエスト（401）が 5 分で一定数を超えたら通知 | Cloud Logging の指標と Cloud Monitoring のアラート | `auth_failure_alert_threshold`（既定 100）、`alert_email` |
+| 月の予算を超えそうなら通知 | 請求先アカウントの予算 | `billing_account_id`、`monthly_budget_amount` |
+
+- `alert_email` と `billing_account_id` は個人や組織の情報なので、`terraform.tfvars` にだけ書く（コミットしない）
+- 予算アラートを作るには、apply する人に請求先アカウントの権限（請求先アカウント管理者など）が要る。権限がなければ `billing_account_id` を書かずにおくと、予算アラートだけを作らずに進められる
+- 予算は通知するだけで、超えても利用は止まらない
+- 受付の URL への大量のリクエストを送信元ごとに止める Cloud Armor は、ロードバランサの費用がかかるので、社内導入時に検討する
 
 ## 運用
 
