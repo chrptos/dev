@@ -55,3 +55,21 @@ describe("handlePush", () => {
     await expect(handlePush({ message: { data: "not-base64-json" } }, deps)).resolves.toBe(204);
   });
 });
+
+describe("createWorkerServer", () => {
+  it("GET /health に 200 を返す（/healthz は Cloud Run で予約されていて届かないため使わない）", async () => {
+    const { createWorkerServer } = await import("../src/worker/server.js");
+    const server = createWorkerServer(setup());
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    const address = server.address();
+    const port = typeof address === "object" && address ? address.port : 0;
+    try {
+      const ok = await fetch(`http://127.0.0.1:${port}/health`);
+      expect(ok.status).toBe(200);
+      const old = await fetch(`http://127.0.0.1:${port}/healthz`);
+      expect(old.status).toBe(404);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+});

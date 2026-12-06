@@ -101,4 +101,4 @@ jobs:
         run: |
           url=$(gcloud run services describe "$RECEIVER_SERVICE" --region "$REGION" --format='value(status.url)')
           echo "::add-mask::$url"
-          curl --fail --silent --show-error --output /dev/null --retry 5 --retry-all-errors "$url/healthz"
+          curl --fail --silent --show-error --output /dev/null --retry 5 --retry-all-errors "$url/health"
