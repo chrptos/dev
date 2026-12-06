@@ -30,7 +30,9 @@ test/                  偽物（fakes.ts）に差し替えた単体テスト
 | 受付 | ワーカー |
 |---|---|
 | bot からのメンションは無視する | `run` に記録済みのジョブは何もしない（Pub/Sub の重複配信） |
+| 許可していないワークスペース（`ALLOWED_TEAM_IDS` 以外）からのイベントは、何も記録せずに無視する | |
 | `slack_event` に `event_id` を登録できなければ何もしない（Slack の再送） | スレッドのロックを取れなければ 429 を返し、Pub/Sub の再試行で後からやり直す |
+| ユーザーごとの 1 日の回数を `usage` で数え、`DAILY_LIMIT_PER_USER` を超えたらスレッドで断る（重複除外の後なので、再送は数えない） | |
 | スレッドに「考え中…」を投稿し、ジョブを Pub/Sub に入れてから Slack に応答する（`processBeforeResponse`） | メンションまでのスレッドを要約し、「考え中…」を要約に書き換える |
 | 途中で失敗したら記録を消し、Slack の再送でやり直せるようにする | 失敗したら 500 で再試行。最後の配信（`deliveryAttempt` が `MAX_DELIVERY_ATTEMPTS`）なら失敗をスレッドに伝えて終える |
 
@@ -40,7 +42,7 @@ Pub/Sub の購読には、デッドレタートピックを必ず設定する（
 
 [../infra/](../infra/) の Terraform で作る。中身は次のとおり。
 
-- Firestore（ネイティブモード）。`slack_event`、`run`、`thread` の `expireAt` に TTL ポリシーを設定する
+- Firestore（ネイティブモード）。`slack_event`、`run`、`thread`、`usage` の `expireAt` に TTL ポリシーを設定する
 - Pub/Sub のトピックと push サブスクリプション（push 先はワーカーの `/pubsub`、OIDC 認証、確認応答期限 600 秒、デッドレター付き）
 - Cloud Run を 2 つ（同じイメージ）
   - 受付：未認証の呼び出しを許可（Slack の署名で検証する）、最小インスタンス 1

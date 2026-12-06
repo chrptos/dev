@@ -2,7 +2,7 @@ import { Firestore } from "@google-cloud/firestore";
 import { PubSub } from "@google-cloud/pubsub";
 import { App, LogLevel } from "@slack/bolt";
 import { WebClient } from "@slack/web-api";
-import { FirestoreEventLedger } from "../adapters/firestore.js";
+import { FirestoreEventLedger, FirestoreUsageLimiter } from "../adapters/firestore.js";
 import { PubSubJobQueue } from "../adapters/pubsub.js";
 import { SlackWebGateway } from "../adapters/slack.js";
 import { loadReceiverConfig } from "../config.js";
@@ -12,8 +12,17 @@ import { handleMention } from "./mention.js";
 const config = loadReceiverConfig();
 const logger = createLogger(config.LOG_LEVEL);
 
+const firestore = new Firestore({ projectId: config.GOOGLE_CLOUD_PROJECT });
+
 const deps = {
-  events: new FirestoreEventLedger(new Firestore({ projectId: config.GOOGLE_CLOUD_PROJECT })),
+  events: new FirestoreEventLedger(firestore),
+  limiter: new FirestoreUsageLimiter(firestore),
+  policy: {
+    allowedTeamIds: new Set(config.ALLOWED_TEAM_IDS),
+    dailyLimit: config.DAILY_LIMIT_PER_USER,
+    timeZone: config.LIMIT_TIMEZONE,
+    now: () => new Date(),
+  },
   slack: new SlackWebGateway(new WebClient(config.SLACK_BOT_TOKEN)),
   queue: new PubSubJobQueue(new PubSub({ projectId: config.GOOGLE_CLOUD_PROJECT }).topic(config.PUBSUB_TOPIC)),
   logger,

@@ -11,6 +11,20 @@ const receiverSchema = z.object({
   ...shared,
   SLACK_SIGNING_SECRET: z.string().min(1),
   PUBSUB_TOPIC: z.string().min(1),
+  /** イベントを受け付ける Slack のワークスペース（team_id）。カンマ区切り。これ以外からのイベントは無視する */
+  ALLOWED_TEAM_IDS: z
+    .string()
+    .transform((s) =>
+      s
+        .split(",")
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0),
+    )
+    .pipe(z.array(z.string()).min(1, "ALLOWED_TEAM_IDS に 1 つ以上の team_id を指定する")),
+  /** 1 人あたりの 1 日の実行回数の上限 */
+  DAILY_LIMIT_PER_USER: z.coerce.number().int().min(1).default(50),
+  /** 「1 日」を区切るタイムゾーン */
+  LIMIT_TIMEZONE: z.string().min(1).default("Asia/Tokyo"),
 });
 
 const workerSchema = z.object({
