@@ -22,3 +22,7 @@ allowed_slack_team_ids = ["T0000000000"]
 # 予算アラートを作るなら、請求先アカウントの ID と月の予算を書く（請求先アカウントの権限が要る）
 # billing_account_id    = "000000-000000-000000"
 # monthly_budget_amount = 5000
+
+# --- GitHub Actions からのデプロイ ---
+# デプロイを許可する GitHub のリポジトリ（owner/name）。省略するとデプロイ用の設定を作らない
+# github_repository = "your-github-owner/your-repo"

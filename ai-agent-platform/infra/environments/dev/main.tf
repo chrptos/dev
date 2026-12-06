@@ -16,6 +16,12 @@ locals {
   }
 }
 
+# プロジェクト番号。モジュールの中で読むと、モジュールの depends_on で読み取りが apply まで遅れ、
+# それを使うリソースが毎回作り直しになるため、ここで一度だけ読んで渡す
+data "google_project" "this" {
+  project_id = var.project_id
+}
+
 module "project_services" {
   source     = "../../modules/project_services"
   project_id = var.project_id
@@ -25,6 +31,8 @@ module "project_services" {
     "billingbudgets.googleapis.com",
     "firestore.googleapis.com",
     "iam.googleapis.com",
+    "iamcredentials.googleapis.com", # GitHub Actions の Workload Identity 連携
+    "sts.googleapis.com",            # GitHub Actions の Workload Identity 連携
     "logging.googleapis.com",
     "monitoring.googleapis.com",
     "pubsub.googleapis.com",
@@ -154,6 +162,7 @@ module "worker" {
   invokers = {
     pubsub_push = google_service_account.pubsub_push.member
   }
+  developers = local.deployers
 
   depends_on = [google_project_iam_member.worker, module.slack_bot_token]
 }
@@ -173,6 +182,7 @@ module "receiver" {
 
   # Slack から直接呼ばれるので公開する。リクエストはアプリで Slack の署名を検証する
   allow_unauthenticated = true
+  developers            = local.deployers
 
   env = {
     APP_ROLE             = "receiver"
@@ -197,6 +207,7 @@ module "jobs" {
   source = "../../modules/pubsub_push"
 
   project_id                 = var.project_id
+  project_number             = data.google_project.this.number
   topic_name                 = local.topic_name
   push_endpoint              = "${module.worker[0].uri}/pubsub"
   push_audience              = module.worker[0].uri
@@ -267,7 +278,7 @@ module "budget" {
     google = google.billing
   }
 
-  project_id               = var.project_id
+  project_number           = data.google_project.this.number
   billing_account_id       = var.billing_account_id
   display_name             = "${var.name} (${var.project_id})"
   monthly_amount           = var.monthly_budget_amount
@@ -275,4 +286,52 @@ module "budget" {
   notification_channel_ids = local.notification_channel_ids
 
   depends_on = [module.project_services]
+}
+
+# ---------------------------------------------------------------------------
+# GitHub Actions からのデプロイ（github_repository を指定したときだけ作る）
+# main へのマージでイメージをビルドし、受付とワーカーを更新する（.github/workflows/ai-agent-platform-deploy.yml）
+# ---------------------------------------------------------------------------
+
+module "github_wif" {
+  count  = var.github_repository == null ? 0 : 1
+  source = "../../modules/github_wif"
+
+  project_id          = var.project_id
+  pool_id             = "${var.name}-github"
+  github_repository   = var.github_repository
+  deploy_ref          = var.github_deploy_ref
+  deployer_account_id = "${var.name}-deployer"
+
+  depends_on = [module.project_services]
+}
+
+locals {
+  # Cloud Run の各サービスにデプロイ（run.developer）を許可するメンバー
+  deployers = var.github_repository == null ? {} : {
+    github_actions = module.github_wif[0].deployer_member
+  }
+}
+
+# イメージの push は、このリポジトリだけに許可する
+resource "google_artifact_registry_repository_iam_member" "deployer_writer" {
+  count = var.github_repository == null ? 0 : 1
+
+  project    = var.project_id
+  location   = module.artifact_registry.location
+  repository = module.artifact_registry.repository_id
+  role       = "roles/artifactregistry.writer"
+  member     = module.github_wif[0].deployer_member
+}
+
+# デプロイ時に、受付とワーカーの実行用のサービスアカウントを指定できるようにする
+resource "google_service_account_iam_member" "deployer_act_as" {
+  for_each = var.github_repository == null ? {} : {
+    receiver = google_service_account.receiver.name
+    worker   = google_service_account.worker.name
+  }
+
+  service_account_id = each.value
+  role               = "roles/iam.serviceAccountUser"
+  member             = module.github_wif[0].deployer_member
 }

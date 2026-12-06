@@ -1,5 +1,5 @@
-variable "project_id" {
-  description = "予算の対象にするプロジェクト"
+variable "project_number" {
+  description = "予算の対象にするプロジェクトの番号。呼び出し側で data.google_project から渡す"
   type        = string
 }
 

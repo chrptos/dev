@@ -76,3 +76,9 @@ variable "deletion_protection" {
   type    = bool
   default = true
 }
+
+variable "developers" {
+  description = "デプロイを許可するメンバー（名前 => メンバー）。キーは apply 前に決まる固定の名前にする"
+  type        = map(string)
+  default     = {}
+}

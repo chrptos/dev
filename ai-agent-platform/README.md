@@ -4,7 +4,7 @@ Slack のスレッドで `@agent` とメンションすると、そのスレッ�
 
 ## 状態
 
-段階 0（土台）を実装中。受付とワーカー（[slack-gateway/](slack-gateway/)）のコードとテスト、Google Cloud 側の Terraform（[infra/](infra/)）はあるが、実際の Slack と Google Cloud ではまだ動かしていない。
+段階 0（土台）は完了（2026-12-06）。個人の Slack ワークスペースと Google Cloud プロジェクトで、スレッドでメンションすると要約が返るところまで動いている。受付とワーカーは [slack-gateway/](slack-gateway/)、Google Cloud 側は [infra/](infra/)（Terraform）、`main` へのマージで GitHub Actions がデプロイする。次は段階 1（社内 Q&A）。
 
 ## ドキュメント
 

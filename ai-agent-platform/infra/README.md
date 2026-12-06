@@ -15,7 +15,8 @@ ai-agent-platform の Google Cloud 側を Terraform で作る。段階 0（Slack
 │   ├── pubsub_push/              ジョブのトピック、push 購読、デッドレター
 │   ├── cloudrun_service/         Cloud Run のサービスと起動元の権限
 │   ├── log_alert/                ログから件数を数える指標と、多すぎたら通知するアラート
-│   └── budget/                   プロジェクトの月の予算と通知
+│   ├── budget/                   プロジェクトの月の予算と通知
+│   └── github_wif/               GitHub Actions からの鍵なしの認証（Workload Identity 連携）とデプロイ用のサービスアカウント
 └── environments/                 環境ごとの実行ディレクトリ（Root Modules）
     └── dev/                      開発環境（個人のプロトタイプ用）
         ├── backend.tf            tfstate の GCS 保存設定（バケット名は backend.hcl で渡す）
@@ -95,7 +96,7 @@ terraform output slack_request_url
 
 ### 6. アプリのイメージをデプロイする
 
-イメージの更新は Terraform の外で行う（Terraform はイメージの変更を無視する）。
+イメージの更新は Terraform の外で行う（Terraform はイメージの変更を無視する）。最初の 1 回は手で行う。2 回目以降は、下の「GitHub Actions からのデプロイ」を設定すれば、main へのマージで自動で行われる。
 
 ```bash
 REPO=$(terraform output -raw image_repository)
@@ -126,6 +127,30 @@ gcloud run deploy "$(terraform output -raw receiver_service)" --image "$REPO/sla
 - 予算アラートを作るには、apply する人に請求先アカウントの権限（請求先アカウント管理者など）が要る。権限がなければ `billing_account_id` を書かずにおくと、予算アラートだけを作らずに進められる
 - 予算は通知するだけで、超えても利用は止まらない
 - 受付の URL への大量のリクエストを送信元ごとに止める Cloud Armor は、ロードバランサの費用がかかるので、社内導入時に検討する
+
+## GitHub Actions からのデプロイ
+
+`main` に `slack-gateway/` の変更がマージされると、[.github/workflows/ai-agent-platform-deploy.yml](../../.github/workflows/ai-agent-platform-deploy.yml) が lint・型チェック・テストを通してからイメージをビルドし、ワーカー → 受付の順に Cloud Run を更新する。Actions の画面から手動（workflow_dispatch）でも動かせる。
+
+認証は Workload Identity 連携で、サービスアカウントの鍵は作らない。受け付けるのは `github_repository` に指定したリポジトリの `main` ブランチからのトークンだけ（フォークや Pull Request からはデプロイできない）。デプロイ用のサービスアカウントが持つ権限は、受付とワーカーの 2 つのサービスへのデプロイ、このプロジェクトのイメージの置き場所への push、受付とワーカーの実行用サービスアカウントの指定だけ。
+
+### 初回の設定
+
+1. `terraform.tfvars` に `github_repository = "owner/name"` を書いて apply する
+2. GitHub に値を登録する（`gh` で GitHub にログイン済みであること）。プロジェクト ID を含む値は、公開リポジトリのログで伏せ字になる **secrets** に、それ以外は **variables** に入れる。値は画面に表示せずに登録する
+
+```bash
+REPO=owner/name   # 自分のリポジトリ
+terraform output -json github_actions_secrets | python3 -c 'import json,subprocess,sys; [subprocess.run(["gh","secret","set",k,"--repo",sys.argv[1]],input=v.encode(),check=True) for k,v in json.load(sys.stdin).items()]' "$REPO"
+terraform output -json github_actions_variables | python3 -c 'import json,subprocess,sys; [subprocess.run(["gh","variable","set",k,"--repo",sys.argv[1],"--body",v],check=True) for k,v in json.load(sys.stdin).items()]' "$REPO"
+```
+
+`AI_AGENT_DEPLOY_ENABLED` が `true` になるまで、ワークフローは何もしない（インフラができる前に動いて失敗しないようにするため）。
+
+### パブリックリポジトリでの注意
+
+- Actions のログは誰でも見られる。プロジェクト ID を含む値は secrets で渡し、`gcloud run deploy` が表示するサービスの URL もログでは伏せている
+- secrets と variables はリポジトリの設定画面から見える人が限られるが、値そのものは秘密ではない（認証は Workload Identity 連携の条件で守っている）
 
 ## 運用
 

@@ -1,0 +1,104 @@
+name: ai-agent-platform Deploy
+
+# main へのマージで slack-gateway のテストを通してからイメージをビルドし、ワーカー → 受付の順に Cloud Run を更新する。
+# 認証は Workload Identity 連携（サービスアカウントの鍵は使わない）。
+#
+# パブリックリポジトリなので、プロジェクト ID を含む値は Actions secrets で渡す（ログで伏せ字になる）。
+#   secrets:   AI_AGENT_PROJECT_ID, AI_AGENT_WIF_PROVIDER, AI_AGENT_DEPLOYER_SA, AI_AGENT_AR_REPOSITORY
+#   variables: AI_AGENT_DEPLOY_ENABLED, AI_AGENT_REGION, AI_AGENT_RECEIVER_SERVICE, AI_AGENT_WORKER_SERVICE
+# 値は infra/environments/dev で `terraform output github_actions_secrets` / `github_actions_variables` で確認できる。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ai-agent-platform/slack-gateway/**"
+      - ".github/workflows/ai-agent-platform-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-agent-platform-deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    # 設定が済むまで（AI_AGENT_DEPLOY_ENABLED が true になるまで）は何もしない
+    if: vars.AI_AGENT_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-agent-platform/slack-gateway
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ai-agent-platform/slack-gateway/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: ai-agent-platform
+    defaults:
+      run:
+        shell: bash # pipefail を有効にする（下の sed でパイプしても失敗を見逃さない）
+    permissions:
+      contents: read
+      id-token: write # Workload Identity 連携に必要
+    env:
+      REGION: ${{ vars.AI_AGENT_REGION }}
+      RECEIVER_SERVICE: ${{ vars.AI_AGENT_RECEIVER_SERVICE }}
+      WORKER_SERVICE: ${{ vars.AI_AGENT_WORKER_SERVICE }}
+      IMAGE: ${{ secrets.AI_AGENT_AR_REPOSITORY }}/slack-gateway:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ secrets.AI_AGENT_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.AI_AGENT_WIF_PROVIDER }}
+          service_account: ${{ secrets.AI_AGENT_DEPLOYER_SA }}
+          token_format: access_token
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ${{ vars.AI_AGENT_REGION }}-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: ai-agent-platform/slack-gateway
+          push: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha,scope=ai-agent-slack-gateway
+          cache-to: type=gha,mode=max,scope=ai-agent-slack-gateway
+
+      # ワーカーを先に更新する（受付が新しい形のジョブを入れる前に、ワーカーが読めるようにする）。
+      # 環境変数やシークレットの設定は Terraform が管理しているので、ここではイメージだけを変える。
+      # gcloud はサービスの URL（プロジェクト番号を含む）を表示するので、公開されるログでは伏せる
+      - name: Deploy worker
+        run: gcloud run deploy "$WORKER_SERVICE" --region "$REGION" --image "$IMAGE" --quiet 2>&1 | sed -E 's#https://[^ ]+#<url>#g'
+
+      - name: Deploy receiver
+        run: gcloud run deploy "$RECEIVER_SERVICE" --region "$REGION" --image "$IMAGE" --quiet 2>&1 | sed -E 's#https://[^ ]+#<url>#g'
+
+      - name: Check receiver health
+        run: |
+          url=$(gcloud run services describe "$RECEIVER_SERVICE" --region "$REGION" --format='value(status.url)')
+          echo "::add-mask::$url"
+          curl --fail --silent --show-error --output /dev/null --retry 5 --retry-all-errors "$url/healthz"
