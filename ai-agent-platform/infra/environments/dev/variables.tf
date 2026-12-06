@@ -118,3 +118,19 @@ variable "budget_currency" {
   type        = string
   default     = "JPY"
 }
+
+# ---------------------------------------------------------------------------
+# GitHub Actions からのデプロイ
+# ---------------------------------------------------------------------------
+
+variable "github_repository" {
+  description = "デプロイを許可する GitHub のリポジトリ（owner/name）。null なら Workload Identity 連携とデプロイ用のサービスアカウントを作らない"
+  type        = string
+  default     = null
+}
+
+variable "github_deploy_ref" {
+  description = "デプロイを許可するブランチ"
+  type        = string
+  default     = "refs/heads/main"
+}

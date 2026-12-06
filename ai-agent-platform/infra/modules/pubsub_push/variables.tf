@@ -2,6 +2,11 @@ variable "project_id" {
   type = string
 }
 
+variable "project_number" {
+  description = "プロジェクト番号（Pub/Sub のサービスエージェントの名前に使う）。呼び出し側で data.google_project から渡す"
+  type        = string
+}
+
 variable "topic_name" {
   description = "ジョブのトピック名。購読とデッドレターの名前もこれをもとに付ける"
   type        = string

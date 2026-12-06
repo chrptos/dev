@@ -1,11 +1,7 @@
 # ジョブのトピックと、Cloud Run に push する購読（デッドレター付き）。ADR 0001
-data "google_project" "this" {
-  project_id = var.project_id
-}
-
 locals {
   # Pub/Sub のサービスエージェント。デッドレターへの転送に使う
-  pubsub_agent = "serviceAccount:service-${data.google_project.this.number}@gcp-sa-pubsub.iam.gserviceaccount.com"
+  pubsub_agent = "serviceAccount:service-${var.project_number}@gcp-sa-pubsub.iam.gserviceaccount.com"
 }
 
 resource "google_pubsub_topic" "jobs" {

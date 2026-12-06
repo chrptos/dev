@@ -21,6 +21,7 @@ Slack の @メンションで呼び出す社内 AI エージェントと、そ�
 - 共通の設計図は `modules/`、環境ごとの実行は `environments/<env>/`。環境は今は `dev` だけ。
 - `terraform.tfvars` と `backend.hcl` はコミットしない（`.gitignore` 済み）。値の例は `*.example` に書く。
 - シークレットの値（バージョン）は Terraform で作らない。tfstate に平文で残るため。Terraform はシークレットの入れ物と読み取り権限だけを作る。
-- Cloud Run のイメージは Terraform の外で更新する（`ignore_changes`）。Terraform が管理するのは環境変数や権限などの設定。
+- Cloud Run のイメージは Terraform の外で更新する（`ignore_changes`）。Terraform が管理するのは環境変数や権限などの設定。イメージの更新は `main` へのマージで GitHub Actions（`.github/workflows/ai-agent-platform-deploy.yml`）が行う。
+- GitHub Actions のログは公開される。プロジェクト ID を含む値は Actions secrets で渡し、ログに URL やプロジェクト ID を出さない。
 - IAM の `for_each` には、apply 前に決まる固定のキーの map を渡す（サービスアカウントのメールアドレスは apply まで決まらないことがあるため）。
 - 確認: `cd infra && terraform fmt -check -recursive && cd environments/dev && terraform init -backend=false && terraform validate`

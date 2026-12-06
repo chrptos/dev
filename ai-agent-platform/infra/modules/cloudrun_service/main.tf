@@ -86,3 +86,14 @@ resource "google_cloud_run_v2_service_iam_member" "invoker" {
   role     = "roles/run.invoker"
   member   = each.value
 }
+
+# デプロイ（新しいイメージでのリビジョン作成）を許可するメンバー。このサービスだけに限る
+resource "google_cloud_run_v2_service_iam_member" "developer" {
+  for_each = var.developers
+
+  project  = var.project_id
+  location = google_cloud_run_v2_service.this.location
+  name     = google_cloud_run_v2_service.this.name
+  role     = "roles/run.developer"
+  member   = each.value
+}
