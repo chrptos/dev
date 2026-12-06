@@ -37,9 +37,10 @@ const app = new App({
   // Cloud Run では応答後に CPU が絞られるため、応答前に処理を終わらせる。
   // 処理は 1 秒程度で終わる想定。3 秒を超えて Slack が再送しても、event_id の重複除外で捨てる。
   processBeforeResponse: true,
+  // 動作確認用。Cloud Run では /healthz など末尾が z のパスの一部は予約されていてアプリまで届かないので、/health にする
   customRoutes: [
     {
-      path: "/healthz",
+      path: "/health",
       method: "GET",
       handler: (_req, res) => {
         res.writeHead(200).end("ok");

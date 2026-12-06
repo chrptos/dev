@@ -51,7 +51,8 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
  */
 export function createWorkerServer(deps: WorkerDeps): Server {
   return createServer((req, res) => {
-    if (req.method === "GET" && req.url === "/healthz") {
+    // Cloud Run では /healthz など末尾が z のパスの一部は予約されていてアプリまで届かないので、/health にする
+    if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200).end("ok");
       return;
     }
