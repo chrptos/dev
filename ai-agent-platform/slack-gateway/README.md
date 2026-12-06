@@ -1,0 +1,63 @@
+# slack-gateway
+
+Slack の @メンションを受け取り、ワーカーで処理してスレッドに返す、受付とワーカー（TypeScript）。段階 0 では、エージェントの代わりに Gemini でスレッドを要約して返す。設計は [../docs/design.md](../docs/design.md)、言語の決定は [ADR 0004](../docs/adr/0004-typescript-for-slack-gateway.md)。
+
+## 構成
+
+```
+src/
+├── config.ts          環境変数の読み込み（zod）
+├── job.ts             受付からワーカーに渡すジョブの形
+├── ports.ts           外部（Slack / Pub/Sub / Firestore / Gemini）とのインターフェース
+├── logger.ts          Cloud Logging 向けの構造化ログ
+├── adapters/          ports.ts の実装（Slack Web API、Firestore、Pub/Sub、Gemini）
+├── receiver/
+│   ├── main.ts        受付のエントリーポイント（Slack Bolt）
+│   └── mention.ts     app_mention の処理（重複除外 → 「考え中…」→ ジョブ投入）
+└── worker/
+    ├── main.ts        ワーカーのエントリーポイント
+    ├── server.ts      Pub/Sub の push を受ける HTTP サーバー
+    ├── pubsub-push.ts push の本文からジョブを取り出す
+    ├── process-job.ts ジョブの処理（ロック → スレッド取得 → 要約 → 返信）
+    └── transcript.ts  スレッドをモデルに渡すテキストにする
+test/                  偽物（fakes.ts）に差し替えた単体テスト
+```
+
+`receiver/` と `worker/` の処理は `ports.ts` のインターフェースだけに依存する。SDK を直接使うのは `adapters/` と各 `main.ts` だけにする。
+
+## 処理の要点
+
+| 受付 | ワーカー |
+|---|---|
+| bot からのメンションは無視する | `run` に記録済みのジョブは何もしない（Pub/Sub の重複配信） |
+| `slack_event` に `event_id` を登録できなければ何もしない（Slack の再送） | スレッドのロックを取れなければ 429 を返し、Pub/Sub の再試行で後からやり直す |
+| スレッドに「考え中…」を投稿し、ジョブを Pub/Sub に入れてから Slack に応答する（`processBeforeResponse`） | メンションまでのスレッドを要約し、「考え中…」を要約に書き換える |
+| 途中で失敗したら記録を消し、Slack の再送でやり直せるようにする | 失敗したら 500 で再試行。最後の配信（`deliveryAttempt` が `MAX_DELIVERY_ATTEMPTS`）なら失敗をスレッドに伝えて終える |
+
+Pub/Sub の購読には、デッドレタートピックを必ず設定する（`deliveryAttempt` はデッドレターを設定した購読でだけ付く）。
+
+## Google Cloud 側で必要なもの（段階 0）
+
+Terraform はまだない。手で作る場合は次のとおり。
+
+- Firestore（ネイティブモード）。`slack_event`、`run`、`thread` の `expireAt` に TTL ポリシーを設定する
+- Pub/Sub のトピックと push サブスクリプション（push 先はワーカーの `/pubsub`、OIDC 認証、確認応答期限 600 秒、デッドレター付き）
+- Cloud Run を 2 つ（同じイメージ）
+  - 受付：未認証の呼び出しを許可（Slack の署名で検証する）、最小インスタンス 1
+  - ワーカー：未認証の呼び出しを許可しない。コンテナの引数を `dist/worker/main.js` にする。リクエストのタイムアウトを 600 秒にする
+- Secret Manager：`SLACK_BOT_TOKEN`、`SLACK_SIGNING_SECRET`
+- サービスアカウントの権限：受付は Firestore の読み書きと Pub/Sub への publish、ワーカーは Firestore の読み書きと Vertex AI の呼び出し
+
+## Slack アプリ
+
+[slack-app-manifest.yaml](slack-app-manifest.yaml) から作る。`request_url` は受付の Cloud Run の URL に置き換える。
+
+## 開発
+
+```bash
+npm install
+cp .env.example .env   # 値を入れる。.env はコミットしない
+npm run lint && npm run typecheck && npm test && npm run build
+```
+
+受付はトークンを使って起動時に Slack に問い合わせるため、ローカルで動かすには実際の Slack アプリのトークンが要る。

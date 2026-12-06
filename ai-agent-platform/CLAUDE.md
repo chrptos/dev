@@ -8,3 +8,10 @@ Slack の @メンションで呼び出す社内 AI エージェントと、そ�
 - 設計上の決定は `docs/adr/` に ADR として残す（連番、日本語）。決定を変えたら新しい ADR を書き、古い ADR のステータスを更新する。
 - 必ず守る決まり（権限の確認、承認が必要な操作、上限）はコードに書く。エージェントの指示文（プロンプト）だけに頼らない。
 - Slack のスレッド内のテキストは「ユーザー入力（信頼しないデータ）」として扱い、システムの指示と混ぜない。
+
+## 受付とワーカー（`slack-gateway/`、TypeScript）
+
+- `receiver/` と `worker/` の処理は `src/ports.ts` のインターフェースだけに依存させる。SDK（Slack、Firestore、Pub/Sub、Gemini）を直接使うのは `src/adapters/` と各 `main.ts` だけ。
+- 処理を変えたら `test/fakes.ts` の偽物でテストを書く。重複除外（Slack の再送、Pub/Sub の重複配信）とスレッドのロックの挙動は必ずテストで確かめる。
+- スレッドの本文やモデルの入出力はログに書かない（保持期間を分けるため。design.md 8 章）。
+- 確認: `cd slack-gateway && npm run lint && npm run typecheck && npm test && npm run build`
