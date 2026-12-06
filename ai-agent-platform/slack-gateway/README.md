@@ -38,13 +38,13 @@ Pub/Sub の購読には、デッドレタートピックを必ず設定する（
 
 ## Google Cloud 側で必要なもの（段階 0）
 
-Terraform はまだない。手で作る場合は次のとおり。
+[../infra/](../infra/) の Terraform で作る。中身は次のとおり。
 
 - Firestore（ネイティブモード）。`slack_event`、`run`、`thread` の `expireAt` に TTL ポリシーを設定する
 - Pub/Sub のトピックと push サブスクリプション（push 先はワーカーの `/pubsub`、OIDC 認証、確認応答期限 600 秒、デッドレター付き）
 - Cloud Run を 2 つ（同じイメージ）
   - 受付：未認証の呼び出しを許可（Slack の署名で検証する）、最小インスタンス 1
-  - ワーカー：未認証の呼び出しを許可しない。コンテナの引数を `dist/worker/main.js` にする。リクエストのタイムアウトを 600 秒にする
+  - ワーカー：未認証の呼び出しを許可しない。環境変数 `APP_ROLE=worker` を設定する。リクエストのタイムアウトを 600 秒にする
 - Secret Manager：`SLACK_BOT_TOKEN`、`SLACK_SIGNING_SECRET`
 - サービスアカウントの権限：受付は Firestore の読み書きと Pub/Sub への publish、ワーカーは Firestore の読み書きと Vertex AI の呼び出し
 
