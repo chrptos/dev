@@ -1,7 +1,7 @@
 # 0003. 社内 Q&A の検索に、Google Drive から取り込んだ RAG Engine のコーパスを使う
 
 ## ステータス
-提案中
+一部置き換え（取り込み元を Google Drive にする部分は [ADR 0006](0006-cloud-storage-as-qa-source.md) で Cloud Storage に変えた。RAG Engine のコーパスを使うことはこの ADR のまま）
 
 ## 日付
 2026-12-06
