@@ -61,7 +61,7 @@ flowchart LR
     W[ワーカー<br/>Cloud Run]
     FS[(Firestore<br/>重複除外・ロック・承認)]
     subgraph AP[Agent Platform]
-      A[エージェント<br/>ADK on Agent Runtime]
+      A[エージェント<br/>段階 1: Gemini + RAG 検索<br/>段階 2〜: ADK on Agent Runtime]
       G[Agent Gateway]
     end
     T1[BigQuery]
@@ -86,13 +86,13 @@ flowchart LR
 | 受付 | 署名の検証、重複除外、「考え中…」の投稿、ジョブの投入。重い処理はしない | Cloud Run（TypeScript、Slack Bolt）、最小インスタンス 1 |
 | キュー | 受付とワーカーを切り離す。再試行とデッドレターを持つ | Pub/Sub（push 購読） |
 | ワーカー | スレッドの取得、ユーザーの照合、スレッドのロック、エージェントの呼び出し、進捗と回答の投稿 | Cloud Run（TypeScript） |
-| エージェント | 依頼の解釈、ツールの選択と実行、回答の作成 | ADK、Agent Runtime にデプロイ |
+| エージェント | 依頼の解釈、ツールの選択と実行、回答の作成 | 段階 1：ワーカーから Gemini を RAG Engine の検索ツール付きで呼ぶ（ADR 0005）。段階 2 以降：ADK（ADR 0002、段階 2 の前に決める） |
 | ツール | 社内データとシステムへの接続 | BigQuery（読み取り専用）、MCP サーバー（Confluence、チケット管理など） |
 | 状態の保存 | 処理済みイベント、スレッドとセッションの対応、ロック、承認待ちの操作 | Firestore |
 | ID と通信制御 | エージェントごとの ID、ツールと外部への接続先の制限 | Agent Identity、Agent Gateway |
 | 監視 | ログ、トレース、コスト | Cloud Logging、Cloud Trace |
 
-受付とワーカーを分ける理由は [ADR 0001](adr/0001-split-receiver-and-worker-with-pubsub.md)、エージェントに ADK と Agent Runtime を使う理由は [ADR 0002](adr/0002-adk-on-agent-runtime.md) を参照。
+受付とワーカーを分ける理由は [ADR 0001](adr/0001-split-receiver-and-worker-with-pubsub.md)、段階 1 で ADK を使わない理由は [ADR 0005](adr/0005-stage1-gemini-rag-without-adk.md)、段階 2 以降に ADK と Agent Runtime を使う案は [ADR 0002](adr/0002-adk-on-agent-runtime.md) を参照。
 
 ## 4. 処理の流れ
 
@@ -258,18 +258,20 @@ Pub/Sub の push 配信の応答期限は最大 600 秒のため、1 回の実�
 
 #### 処理の流れ
 
-1. ワーカーがスレッドを取得し、スレッド内のリンク先（社内ドキュメント）を事前に取得して文脈に加える
-2. エージェントが、スレッドの内容から質問を整理し、検索の語句を作る
-3. 検索ツールで候補を探す。必要なら語句を変えて検索し直す（上限 5 回）
-4. 候補のドキュメントの本文を読み、回答を作る
-5. ワーカーが回答の出典を検査する（出典の URL が、検索ツールが実際に返したものに含まれているか）。含まれていない出典は削除し、出典が 1 つも残らなければ「根拠が見つからなかった」と書き添える
-6. スレッドに回答を投稿する（回答、出典の一覧、フィードバックボタン）
+段階 1 は ADK を使わず、ワーカーから Gemini を RAG Engine の検索ツール付きで 1 回呼ぶ（[ADR 0005](adr/0005-stage1-gemini-rag-without-adk.md)）。
 
-5 は、エージェントが出典を作り出してしまう（存在しない URL を書く）のを防ぐための、コードでの検査。
+1. ワーカーがスレッドを取得し、メンションまでの発言を文脈にする（段階 0 と同じ）
+2. Gemini を、RAG Engine のコーパスの検索ツール（`vertexRagStore`）付きで呼ぶ。Gemini がスレッドから質問を読み取って検索し、見つかった文書をもとに回答を作る
+3. ワーカーが出典を組み立てる。出典にするのは、応答のグラウンディングの情報（検索で実際に見つかった文書の URI とタイトル）だけで、回答の本文にモデルが書いた URL は出典として扱わない
+4. 出典が 1 つもなければ、回答に「社内ドキュメントに根拠が見つからなかった」と書き添える
+5. スレッドに回答を投稿する（回答、出典の一覧。フィードバックボタンは段階 1 の後半で足す）
+
+3 は、モデルが出典を作り出してしまう（存在しない URL を書く）のを防ぐための、コードでの検査。
+検索の語句を変えて検索し直す制御は段階 1 ではしない。回答の質が足りなければ、検索語句の作成と RAG Engine の検索をコードで分ける（ADR 0005）。
 
 #### 検索の方式
 
-社内ドキュメントの置き場所は Google Drive（2026-12-06 に決定）。**検索対象として決めた Drive のフォルダを RAG Engine のコーパスに取り込み、ADK の検索ツールで引く**（[ADR 0003](adr/0003-rag-engine-for-drive-qa.md)）。
+社内ドキュメントの置き場所は Google Drive（2026-12-06 に決定）。**検索対象として決めた Drive のフォルダを RAG Engine のコーパスに取り込み、Gemini の検索ツール（`vertexRagStore`）で引く**（[ADR 0003](adr/0003-rag-engine-for-drive-qa.md)）。
 
 ```mermaid
 flowchart LR
@@ -305,7 +307,7 @@ Gemini を中心に使う。
 
 - 標準は Gemini の Flash 系（実装時点の最新版）。検索語句の作成、回答の作成ともにこれを使う
 - 評価用の質問セットで Flash の品質が足りない種類の質問があれば、Pro 系に切り替える。切り替えの基準は、質問セットの採点結果で決める
-- モデル名は設定ファイルで指定し、ADK の設定で差し替えられるようにしておく。Claude（Model Garden 経由）も同じ仕組みで試せる
+- モデル名は設定（環境変数 `GEMINI_MODEL`）で指定し、差し替えられるようにしておく。段階 0 で `gemini-3.8-flash` を使い、`global` で動くことを確認済み
 
 #### 品質の測り方
 
@@ -337,7 +339,7 @@ Gemini を中心に使う。
 ai-agent-platform/
 ├── docs/            設計、ADR
 ├── slack-gateway/   受付とワーカー（TypeScript、Slack Bolt）
-├── agents/          ADK のエージェント
+├── agents/          ADK のエージェント（段階 2 以降。ADR 0002）
 └── infra/           Terraform
 ```
 

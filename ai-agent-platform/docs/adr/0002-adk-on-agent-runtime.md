@@ -1,7 +1,7 @@
 # 0002. エージェントを ADK で書き、Agent Runtime で動かす
 
 ## ステータス
-提案中
+先送り（段階 1 は ADK を使わない。段階 2 の前に改めて決める。[ADR 0005](0005-stage1-gemini-rag-without-adk.md)）
 
 ## 日付
 2026-12-06
