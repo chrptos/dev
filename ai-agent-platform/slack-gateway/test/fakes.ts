@@ -5,7 +5,8 @@ import type {
   RunLedger,
   RunStatus,
   SlackGateway,
-  Summarizer,
+  Answer,
+  Answerer,
   ThreadLock,
   ThreadMessage,
   UsageLimiter,
@@ -88,16 +89,17 @@ export class FakeSlack implements SlackGateway {
   }
 }
 
-export class FakeSummarizer implements Summarizer {
+export class FakeAnswerer implements Answerer {
   readonly inputs: string[] = [];
   failTimes = 0;
-  async summarize(transcript: string): Promise<string> {
+  next: Answer = { text: "回答です", sources: [{ uri: "https://drive.google.com/file/d/doc1", title: "就業規則" }] };
+  async answer(transcript: string): Promise<Answer> {
     this.inputs.push(transcript);
     if (this.failTimes > 0) {
       this.failTimes--;
       throw new Error("model unavailable");
     }
-    return "要約です";
+    return this.next;
   }
 }
 

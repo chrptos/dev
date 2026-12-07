@@ -134,3 +134,18 @@ variable "github_deploy_ref" {
   type        = string
   default     = "refs/heads/main"
 }
+
+# ---------------------------------------------------------------------------
+# 社内 Q&A（段階 1）
+# ---------------------------------------------------------------------------
+
+variable "rag_corpus" {
+  description = "RAG Engine のコーパスのリソース名（projects/…/locations/…/ragCorpora/…）。null ならワーカーは段階 0 の要約で応答する"
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.rag_corpus == null || can(regex("^projects/[^/]+/locations/[^/]+/ragCorpora/[^/]+$", var.rag_corpus))
+    error_message = "rag_corpus はコーパスのリソース名（projects/…/locations/…/ragCorpora/…）にする"
+  }
+}

@@ -1,17 +1,18 @@
 import { type Job, threadKey } from "../job.js";
 import type { Logger } from "../logger.js";
-import type { RunLedger, SlackGateway, Summarizer, ThreadLock } from "../ports.js";
+import type { Answerer, RunLedger, SlackGateway, ThreadLock } from "../ports.js";
+import { formatAnswer } from "./format-answer.js";
 import { buildTranscript } from "./transcript.js";
 
-export const SUMMARIZING_TEXT = "スレッドを読んで要約しています…";
-export const FAILED_TEXT = "要約に失敗しました。少し待ってから、もう一度メンションしてください。";
-export const EMPTY_TEXT = "要約できる発言がありませんでした。";
+export const WORKING_TEXT = "スレッドを読んで考えています…";
+export const FAILED_TEXT = "回答の作成に失敗しました。少し待ってから、もう一度メンションしてください。";
+export const EMPTY_TEXT = "スレッドに読み取れる発言がありませんでした。";
 
 export interface WorkerDeps {
   runs: RunLedger;
   lock: ThreadLock;
   slack: SlackGateway;
-  summarizer: Summarizer;
+  answerer: Answerer;
   logger: Logger;
   selfBotId?: string;
   /** Pub/Sub の最大配信回数。最後の配信で失敗したら、スレッドに失敗を伝えて終える */
@@ -28,11 +29,11 @@ export interface WorkerDeps {
 export type JobOutcome = "done" | "duplicate" | "busy";
 
 /**
- * ワーカーの処理（段階 0：スレッドを要約して返す）。
+ * ワーカーの処理（段階 1：スレッドの質問に社内ドキュメントをもとに答える。RAG Engine が未設定なら段階 0 の要約）。
  * 失敗したら例外を投げ、Pub/Sub の再試行に任せる。ただし最後の配信では、失敗をスレッドに伝えて done を返す。
  */
 export async function processJob(job: Job, deliveryAttempt: number, deps: WorkerDeps): Promise<JobOutcome> {
-  const { runs, lock, slack, summarizer, logger } = deps;
+  const { runs, lock, slack, answerer, logger } = deps;
   const fields = { jobId: job.jobId, channel: job.channel, threadTs: job.threadTs, user: job.user, deliveryAttempt };
 
   if (await runs.isFinished(job.jobId)) {
@@ -47,7 +48,7 @@ export async function processJob(job: Job, deliveryAttempt: number, deps: Worker
   }
 
   try {
-    await slack.update(job.channel, job.progressTs, SUMMARIZING_TEXT);
+    await slack.update(job.channel, job.progressTs, WORKING_TEXT);
     const messages = await slack.threadMessages(job.channel, job.threadTs);
     const transcript = buildTranscript(messages, {
       upToTs: job.mentionTs,
@@ -55,10 +56,21 @@ export async function processJob(job: Job, deliveryAttempt: number, deps: Worker
       excludeTs: job.progressTs,
     });
 
-    const answer = transcript.messageCount === 0 ? EMPTY_TEXT : await summarizer.summarize(transcript.text);
-    await slack.update(job.channel, job.progressTs, answer);
+    let reply = EMPTY_TEXT;
+    let sourceCount: number | null = null;
+    if (transcript.messageCount > 0) {
+      const answer = await answerer.answer(transcript.text);
+      reply = formatAnswer(answer);
+      sourceCount = answer.sources?.length ?? null;
+    }
+    await slack.update(job.channel, job.progressTs, reply);
     await runs.finish(job, "succeeded");
-    logger.info("job succeeded", { ...fields, messageCount: transcript.messageCount, truncated: transcript.truncated });
+    logger.info("job succeeded", {
+      ...fields,
+      messageCount: transcript.messageCount,
+      truncated: transcript.truncated,
+      sourceCount,
+    });
     return "done";
   } catch (error) {
     if (deliveryAttempt < deps.maxAttempts) {

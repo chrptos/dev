@@ -56,6 +56,23 @@ export interface SlackGateway {
   threadMessages(channel: string, threadTs: string): Promise<ThreadMessage[]>;
 }
 
-export interface Summarizer {
-  summarize(transcript: string): Promise<string>;
+/** 回答の根拠にした文書（検索で実際に見つかったもの） */
+export interface Source {
+  uri: string;
+  title?: string;
+}
+
+export interface Answer {
+  text: string;
+  /**
+   * 根拠の文書。null は「検索をしない応答（要約など）なので出典を出さない」、
+   * 空の配列は「検索したが根拠が見つからなかった」を表す。
+   * 出典はモデルが本文に書いた URL ではなく、検索の結果（グラウンディングの情報）から組み立てる（design.md 9.3）
+   */
+  sources: Source[] | null;
+}
+
+/** スレッドの発言から応答を作る（段階 1：社内 Q&A。RAG Engine が未設定なら段階 0 の要約） */
+export interface Answerer {
+  answer(transcript: string): Promise<Answer>;
 }
