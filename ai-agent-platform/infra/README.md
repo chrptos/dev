@@ -1,5 +1,7 @@
 # infra
 
+> **2026-12-07 に、ここで作ったリソースはすべて削除した。** 作り直すときは下の「初回の手順」から始める（tfstate のバケットも作り直す）。下の「片付け」に削除の手順を残している。
+
 ai-agent-platform の Google Cloud 側を Terraform で作る。段階 0（Slack の受付とワーカー）に必要なものが入っている。設計は [../docs/design.md](../docs/design.md)。
 
 ## 構成
@@ -156,6 +158,18 @@ terraform output -json github_actions_variables | python3 -c 'import json,subpro
 
 - **失敗し続けたジョブ**：最大配信回数を超えたジョブはデッドレターに溜まる。`terraform output dead_letter_subscription` の購読から確認する
 - **削除保護**：Cloud Run と Firestore は既定で削除保護が有効。作り直すときは `deletion_protection = false` にして apply してから destroy する。Firestore は destroy しても消えない（`deletion_policy = "ABANDON"`）
+
+## 片付け
+
+作ったものをすべて削除する手順（2026-12-07 に実施）。Firestore のデータ、シークレットの値、イメージは元に戻せない。
+
+1. GitHub の Actions variables と secrets（`AI_AGENT_*`）を消す。`AI_AGENT_DEPLOY_ENABLED` がなくなると、デプロイのワークフローは何もしない
+2. `terraform.tfvars` で `deletion_protection = false` にして apply する（Cloud Run と Firestore の削除保護を外す）
+3. `terraform destroy` で Terraform が作ったものを消す。API の有効化はそのまま残る（`disable_on_destroy = false`）
+4. Firestore のデータベースは destroy では消えない（`deletion_policy = "ABANDON"`）ので、`gcloud firestore databases delete --database='(default)'` で消す
+5. tfstate のバケットを、古い版も含めて消す（`gcloud storage rm -r gs://<バケット>` のあと、バケット自体を削除）
+6. Slack アプリを api.slack.com/apps から削除する
+7. Workload Identity のプールは削除後 30 日間は同じ ID を使えない。30 日以内に作り直すなら `name` を変える
 
 ## 確認
 
