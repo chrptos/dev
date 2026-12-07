@@ -146,14 +146,15 @@ module "worker" {
   max_instances         = 3
   deletion_protection   = var.deletion_protection
 
-  env = {
+  # RAG_CORPUS を設定したときだけ社内 Q&A（段階 1）、未設定なら段階 0 の要約で応答する（ADR 0005）
+  env = merge(var.rag_corpus == null ? {} : { RAG_CORPUS = var.rag_corpus }, {
     APP_ROLE              = "worker"
     GOOGLE_CLOUD_PROJECT  = var.project_id
     GOOGLE_CLOUD_LOCATION = var.gemini_location
     GEMINI_MODEL          = var.gemini_model
     MAX_DELIVERY_ATTEMPTS = tostring(var.max_delivery_attempts)
     LOG_LEVEL             = var.log_level
-  }
+  })
   secret_env = {
     SLACK_BOT_TOKEN = module.slack_bot_token.secret_id
   }

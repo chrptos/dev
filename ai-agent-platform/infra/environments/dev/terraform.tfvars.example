@@ -26,3 +26,7 @@ allowed_slack_team_ids = ["T0000000000"]
 # --- GitHub Actions からのデプロイ ---
 # デプロイを許可する GitHub のリポジトリ（owner/name）。省略するとデプロイ用の設定を作らない
 # github_repository = "your-github-owner/your-repo"
+
+# --- 社内 Q&A（段階 1） ---
+# RAG Engine のコーパスのリソース名。設定するとワーカーは社内ドキュメントをもとに答える（未設定なら要約）
+# rag_corpus = "projects/your-project-id/locations/asia-northeast1/ragCorpora/0000000000000000000"

@@ -3,16 +3,16 @@ import { silentLogger } from "../src/logger.js";
 import { handlePush } from "../src/worker/server.js";
 import type { WorkerDeps } from "../src/worker/process-job.js";
 import { threadKey } from "../src/job.js";
-import { FakeRunLedger, FakeSlack, FakeSummarizer, FakeThreadLock, makeJob } from "./fakes.js";
+import { FakeRunLedger, FakeSlack, FakeAnswerer, FakeThreadLock, makeJob } from "./fakes.js";
 
-function setup(): WorkerDeps & { lock: FakeThreadLock; summarizer: FakeSummarizer } {
+function setup(): WorkerDeps & { lock: FakeThreadLock; answerer: FakeAnswerer } {
   const slack = new FakeSlack();
   slack.messages = [{ ts: "1700000000.000100", user: "U001", text: "相談です" }];
   return {
     runs: new FakeRunLedger(),
     lock: new FakeThreadLock(),
     slack,
-    summarizer: new FakeSummarizer(),
+    answerer: new FakeAnswerer(),
     logger: silentLogger,
     maxAttempts: 3,
     lockTtlMs: 60_000,
@@ -42,7 +42,7 @@ describe("handlePush", () => {
 
   it("処理に失敗したら 500（再試行）、最後の配信なら 204", async () => {
     const deps = setup();
-    deps.summarizer.failTimes = 99;
+    deps.answerer.failTimes = 99;
 
     await expect(handlePush(envelope(makeJob(), 1), deps)).resolves.toBe(500);
     await expect(handlePush(envelope(makeJob(), 3), deps)).resolves.toBe(204);

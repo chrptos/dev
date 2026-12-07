@@ -30,6 +30,15 @@ const receiverSchema = z.object({
 const workerSchema = z.object({
   ...shared,
   GEMINI_MODEL: z.string().min(1),
+  /**
+   * RAG Engine のコーパスのリソース名（projects/…/locations/…/ragCorpora/…）。
+   * 設定されていれば社内 Q&A（段階 1）、なければ段階 0 の要約で応答する
+   */
+  RAG_CORPUS: z
+    .string()
+    .optional()
+    .transform((v) => (v?.trim() ? v.trim() : undefined))
+    .pipe(z.string().regex(/^projects\/[^/]+\/locations\/[^/]+\/ragCorpora\/[^/]+$/, "RAG_CORPUS はコーパスのリソース名にする").optional()),
   GOOGLE_CLOUD_LOCATION: z.string().min(1).default("global"),
   MAX_DELIVERY_ATTEMPTS: z.coerce.number().int().min(1).default(5),
 });
